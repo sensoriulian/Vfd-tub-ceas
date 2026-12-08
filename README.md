@@ -1,0 +1,47 @@
+# VFD tub ceas — Futaba 15-MT-35G cu ESP32
+
+Ceas cu dată și oră pe un display VFD **Futaba 15-MT-35G** (14 cifre + o poziție de simboluri),
+recuperat dintr-un calculator de birou cu imprimantă (procesor original **M34203M4-131SP**).
+
+Placa originală rămâne **doar ca sursă de alimentare** (transformator → filament + linia de −28V).
+Comanda display-ului o preiau:
+
+```
+ESP32 DevKit V4 ──► 4× 74HC595D ──► 4× TD62783AD ──► grile + anozi VFD
+      │  (3.3V logică)                (comută ~28V)
+      └── I2C ── RTC DS3231 (ZS-042)
+```
+
+## Status
+
+| Etapă | Stare |
+|---|---|
+| Reverse-engineering pini display | ✅ făcut (vezi [docs/HARDWARE.md](docs/HARDWARE.md)) |
+| Identificare tensiuni (filament AC, −28V) | ✅ făcut |
+| Test manual: 0V pe grilă + anod aprinde segmentul | ✅ confirmat |
+| Comandă piese TME | ⏳ în curs (TME în mentenanță) |
+| Montaj plăci logică + putere | ⬜ |
+| Firmware ESP32 | 🧪 prima versiune în [firmware/vfd_clock](firmware/vfd_clock) — netestată pe hardware |
+| Verificare mapare segmente a–g | ⬜ cu `TEST_MODE` din firmware |
+
+## Structura repo
+
+| Cale | Conținut |
+|---|---|
+| [docs/HARDWARE.md](docs/HARDWARE.md) | Maparea pinilor, alimentare, schema de conectare, BOM, verificări înainte de pornire |
+| [firmware/vfd_clock/](firmware/vfd_clock) | Sketch Arduino pentru ESP32 (multiplexare 15 grile, RTC, sincronizare NTP opțională) |
+| [docs/images/](docs/images) | Poze: placa originală, display, maparea pinilor, ESP32 + RTC |
+| [docs/gemini/](docs/gemini) | Documentația și discuția inițială făcute cu Gemini (arhivă) |
+
+## ⚠️ Corecturi față de documentația Gemini
+
+Documentația din `docs/gemini/` are trei probleme care ar împiedica funcționarea:
+
+1. **24 de canale nu ajung.** Display-ul are 15 grile + 10 anozi = **25 de linii**.
+   Sunt necesare **4** perechi 74HC595D + TD62783AD (32 canale), nu 3. Comanda de 6+6 acoperă asta.
+2. **Lipsesc rezistențele pull-down.** TD62783 doar „trage sus” (source driver). Fără o rezistență
+   de 47–100 kΩ de la fiecare ieșire spre nivelul „stins”, segmentele rămân în aer și licăresc (ghosting).
+3. **Referința de masă.** Filamentul stă la ~−25…−28V față de masa plăcii originale. Dacă GND-ul
+   ESP32 = masa plăcii și se folosește un step-up la +28V (cum propune Gemini), filamentul e pe
+   referința greșită și nu se aprinde nimic. Soluția din [docs/HARDWARE.md](docs/HARDWARE.md#2-alimentare-și-referința-de-masă):
+   **linia de −28V a plăcii devine GND-ul noului circuit**, iar **0V-ul plăcii devine +28V**.
