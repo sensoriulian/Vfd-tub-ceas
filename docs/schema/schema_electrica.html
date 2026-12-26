@@ -1,44 +1,394 @@
 <!DOCTYPE html>
-<html lang="ro" class="dark">
+<html lang="ro">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Schemă Electrică — Controler VFD Futaba (ESP32 + 3x 74HC595D + 3x TD62783AD)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Schemă Electrică CAD — Controler VFD Futaba (ESP32 + DHT22 + 3 Butoane + 6 Cipuri)</title>
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #0f172a;
-      color: #e2e8f0;
+    :root {
+      --bg-deep: #0b1120;
+      --bg-panel: #0f172a;
+      --bg-card: #1e293b;
+      --border: #334155;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --vfd-teal: #2dd4bf;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --success: #22c55e;
+      --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
       overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
-    .font-mono-tech {
-      font-family: 'JetBrains Mono', monospace;
+
+    body {
+      display: flex;
+      flex-direction: column;
     }
-    /* Canvas Grid Background */
-    #canvas-wrapper {
-      background-color: #0f172a;
+
+    /* TOP TOOLBAR */
+    header {
+      height: 54px;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--vfd-teal);
+      box-shadow: 0 0 8px var(--vfd-teal);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand h1 span {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background: #283548;
+      border-color: #475569;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: #4f46e5;
+      border-color: #6366f1;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #4338ca; }
+
+    .btn-emerald {
+      background: #059669;
+      border-color: #10b981;
+      color: #fff;
+    }
+    .btn-emerald:hover { background: #047857; }
+
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .zoom-group button {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .zoom-group button:hover { background: #334155; }
+    .zoom-group .fit-btn {
+      font-size: 11px;
+      color: var(--accent);
+      border-left: 1px solid var(--border);
+      border-radius: 0 6px 6px 0;
+      margin-left: 2px;
+    }
+
+    #zoom-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #cbd5e1;
+      min-width: 42px;
+      text-align: center;
+    }
+
+    /* MAIN WORKSPACE */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* SIDEBAR */
+    aside {
+      width: 310px;
+      max-width: 86vw;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.97);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 25;
+      transition: transform 0.2s ease, margin-left 0.2s ease;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 16px;
+    }
+
+    aside.collapsed {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      aside {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        box-shadow: 10px 0 30px rgba(0, 0, 0, 0.65);
+      }
+      .hide-sm { display: none !important; }
+      .brand h1 span { display: none; }
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* Simulator Quick Bar in Sidebar */
+    .sim-box {
+      background: #131c31;
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .sim-toggle {
+      padding: 7px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s;
+    }
+    .sim-toggle.on {
+      border-color: #14b8a6;
+      background: rgba(20, 184, 166, 0.16);
+      color: #5eead4;
+    }
+    .sim-toggle.off-vfd {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
+
+    /* Layers List */
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .layer-item:hover { background: rgba(30, 41, 59, 0.85); }
+    .layer-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* Inspector Card */
+    .inspector-card {
+      background: #162033;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .insp-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .insp-title {
+      font-weight: 700;
+      color: #f8fafc;
+      font-size: 13px;
+    }
+    .insp-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .insp-pins {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: #7dd3fc;
+      line-height: 1.4;
+    }
+    .insp-desc {
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+    .insp-warn {
+      background: rgba(180, 83, 9, 0.22);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    /* Safety Box */
+    .safety-box {
+      background: rgba(127, 29, 29, 0.28);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 11px;
+      color: #fecaca;
+      line-height: 1.45;
+    }
+    .safety-box strong { color: #f87171; }
+    .safety-box ul { padding-left: 16px; margin-top: 5px; }
+    .safety-box li + li { margin-top: 4px; }
+
+    /* CANVAS AREA */
+    main {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-deep);
       cursor: grab;
       touch-action: none;
     }
-    #canvas-wrapper:active {
-      cursor: grabbing;
+    main:active { cursor: grabbing; }
+
+    #schematic-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
-    /* Interactive SVG Highlighting */
-    .wire-group, .comp-group {
+
+    /* SVG Interactive Effects */
+    .wire-group, .comp-group, .svg-btn {
       cursor: pointer;
-      transition: opacity 0.18s ease, filter 0.18s ease;
     }
     .wire-group:hover path,
-    .wire-group:hover line,
-    .wire-group.selected path,
-    .wire-group.selected line {
+    .wire-group.selected path {
       filter: drop-shadow(0 0 6px currentColor);
-      stroke-width: 3.4px !important;
+      stroke-width: 3.5px !important;
     }
     .comp-group:hover rect.comp-body,
     .comp-group.selected rect.comp-body {
@@ -46,304 +396,343 @@
       stroke: #38bdf8 !important;
       stroke-width: 2.5px !important;
     }
+    .svg-btn:hover rect {
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+    }
+
     .vfd-glow {
-      filter: drop-shadow(0 0 8px rgba(45, 212, 191, 0.7));
+      filter: drop-shadow(0 0 8px rgba(45, 212, 191, 0.85));
     }
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+
+    .canvas-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
     }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 3px;
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 920px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #162033;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
-    /* Print Styles */
+    .modal-head h2 { font-size: 15px; color: #f8fafc; }
+    .modal-head p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-body h3 {
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    thead th {
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 8px 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #1e293b;
+    }
+    tbody tr:nth-child(even) { background: rgba(30, 41, 59, 0.35); }
+    .mono { font-family: var(--font-mono); font-size: 11px; }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid #10b981;
+      color: #6ee7b7;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 60;
+    }
+    #toast.show { opacity: 1; }
+
     @media print {
-      body {
-        background: #0f172a !important;
-        overflow: visible !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      header, aside, #modal-table, #toast-box, #zoom-indicator {
-        display: none !important;
-      }
-      main, #canvas-wrapper {
-        position: static !important;
-        width: 100vw !important;
-        height: 100vh !important;
-        overflow: visible !important;
-      }
-      #schematic-svg {
-        width: 100% !important;
-        height: 100% !important;
-      }
+      header, aside, .canvas-hint, .modal-backdrop, #toast { display: none !important; }
+      body, main { background: #0b1120 !important; overflow: visible !important; }
     }
   </style>
 </head>
-<body class="h-screen w-screen flex flex-col bg-[#0f172a] text-slate-200">
+<body>
 
   <!-- TOP TOOLBAR -->
-  <header class="h-14 shrink-0 bg-slate-900/95 border-b border-slate-700/80 px-3 sm:px-4 flex items-center justify-between gap-2 z-30 shadow-md">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <button id="btn-toggle-sidebar" title="Arată / Ascunde panoul lateral" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/>
-        </svg>
-      </button>
-      <div class="w-2.5 h-2.5 rounded-full bg-teal-400 shadow-[0_0_8px_#2dd4bf] shrink-0"></div>
-      <h1 class="text-xs sm:text-sm md:text-base font-semibold tracking-tight text-slate-100 truncate">
-        Schemă Electrică — Controler VFD Futaba <span class="hidden lg:inline text-slate-400 font-normal">(ESP32 + 3x 74HC595D + 3x TD62783AD)</span>
-      </h1>
+  <header>
+    <div class="brand">
+      <button id="btn-sidebar" class="btn" title="Arată / Ascunde panoul lateral">☰</button>
+      <div class="status-dot"></div>
+      <h1>Schemă Electrică VFD Futaba <span>(ESP32 + RTC + DHT22 + 3 Butoane + 6 Cipuri)</span></h1>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <!-- Zoom Controls -->
-      <div class="flex items-center bg-slate-800 rounded-lg border border-slate-700 p-0.5">
-        <button id="btn-zoom-out" title="Micșorează (-)" class="px-2.5 py-1.5 text-sm font-bold hover:bg-slate-700 rounded-md transition">−</button>
-        <span id="zoom-label" class="px-2 text-xs font-mono-tech text-slate-300 min-w-[48px] text-center">100%</span>
-        <button id="btn-zoom-in" title="Mărește (+)" class="px-2.5 py-1.5 text-sm font-bold hover:bg-slate-700 rounded-md transition">+</button>
-        <button id="btn-zoom-reset" title="Încadrează schema (Fit to Screen)" class="px-2.5 py-1.5 text-xs font-medium hover:bg-slate-700 rounded-md border-l border-slate-700 ml-0.5 transition text-sky-400">Fit</button>
+    <div class="toolbar-actions">
+      <div class="zoom-group">
+        <button id="btn-zout" title="Micșorează">−</button>
+        <span id="zoom-label">100%</span>
+        <button id="btn-zin" title="Mărește">+</button>
+        <button id="btn-zfit" class="fit-btn" title="Încadrează schema">Fit</button>
       </div>
-
-      <!-- Pin Table Modal Button -->
-      <button id="btn-open-table" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium transition shadow-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 3v18M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6z"/>
-        </svg>
-        <span class="hidden md:inline">Tabel Pin-la-Pin</span>
-      </button>
-
-      <!-- Download SVG -->
-      <button id="btn-download-svg" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium transition shadow-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
-        </svg>
-        <span class="hidden sm:inline">Descarcă SVG</span>
-      </button>
-
-      <!-- Print / PDF -->
-      <button id="btn-print" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs sm:text-sm font-medium transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-        </svg>
-        <span class="hidden sm:inline">Print / PDF</span>
-      </button>
+      <button id="btn-table" class="btn btn-primary"><span>Tabel Pin-la-Pin</span></button>
+      <button id="btn-svg" class="btn btn-emerald hide-sm"><span>Export SVG</span></button>
+      <button id="btn-print" class="btn hide-sm"><span>Print / PDF</span></button>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE -->
-  <div class="flex-1 flex min-h-0 relative">
-
-    <!-- COLLAPSIBLE SIDEBAR -->
-    <aside id="sidebar" class="w-80 max-w-[85vw] shrink-0 bg-slate-900/95 border-r border-slate-700/80 flex flex-col z-20 transition-all duration-200 overflow-hidden absolute sm:relative h-full shadow-2xl sm:shadow-none">
-      <div class="flex-1 overflow-y-auto p-4 space-y-5">
-
-        <!-- Section 1: Layers -->
-        <div>
-          <div class="flex items-center justify-between mb-2.5">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Filtre Straturi (Layers)</h2>
-            <div class="flex gap-1.5 text-[11px]">
-              <button id="btn-layers-all" class="text-sky-400 hover:underline">Toate</button>
-              <span class="text-slate-600">|</span>
-              <button id="btn-layers-none" class="text-slate-400 hover:underline">Niciunul</button>
-            </div>
-          </div>
-          <div id="layers-list" class="space-y-1.5">
-            <!-- Populated via JS -->
-          </div>
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+      <!-- Live Simulator Controls -->
+      <div>
+        <div class="section-head">
+          <span class="section-title">Simulator Live VFD (Test Butoane)</span>
         </div>
-
-        <hr class="border-slate-800" />
-
-        <!-- Section 2: Interactive Inspector -->
-        <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Inspector Interactiv</h2>
-          <div id="inspector-card" class="rounded-xl bg-slate-800/80 border border-slate-700/80 p-3.5 space-y-2.5 text-sm">
-            <div class="flex items-center gap-2 text-sky-400 font-semibold">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-              <span>Selectează o componentă sau un fir</span>
-            </div>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Dă click sau treci cu mouse-ul peste orice bloc (ESP32, 74HC595D, TD62783AD, RTC, VFD) ori traseu din schemă pentru a vedea pinii exacti, tensiunea și notele de siguranță.
-            </p>
-            <div class="pt-1 text-[11px] text-slate-500 border-t border-slate-700/60">
-              Tip: Trage cu mouse-ul pentru <strong>Pan</strong> și folosește rotița pentru <strong>Zoom</strong>.
-            </div>
+        <div class="sim-box">
+          <div class="sim-grid">
+            <button id="sim-wifi" class="sim-toggle on"><span>BTN1 Wi-Fi</span><strong id="sim-wifi-st">ON</strong></button>
+            <button id="sim-bt" class="sim-toggle on"><span>BTN2 BT</span><strong id="sim-bt-st">ON</strong></button>
+            <button id="sim-vfd" class="sim-toggle on"><span>BTN3 Neon</span><strong id="sim-vfd-st">ON</strong></button>
+            <button id="sim-mode" class="sim-toggle"><span>Ecran</span><strong id="sim-mode-st">AUTO</strong></button>
+          </div>
+          <div style="font-size:10.5px; color:#94a3b8; line-height:1.35;">
+            Afișajul VFD alternează automat la <strong>5 secunde</strong> între <strong>Oră + Dată</strong> și <strong>Temp + Umiditate (DHT22)</strong>. Poți apăsa și direct pe butoanele din schemă!
           </div>
         </div>
+      </div>
 
-        <!-- Section 3: Safety Quick Checklist -->
-        <div class="rounded-xl bg-red-950/35 border border-red-800/50 p-3 space-y-1.5">
-          <div class="text-xs font-bold text-red-400 uppercase tracking-wide">Avertismente Critice</div>
-          <ul class="text-[11px] text-red-200/90 space-y-1 list-disc pl-4 leading-snug">
-            <li><strong>Masa Comună (GND):</strong> Obligatoriu unită între 30V, Step-Down, ESP32, RTC, 74HC595 și TD62783.</li>
-            <li><strong>Strict 3.3V pe Logică:</strong> RTC DS3231 și 74HC595D se alimentează DOAR din pinul <code>3V3</code> al ESP32.</li>
-            <li><strong>VP / VN pe ESP32:</strong> Sunt intrări de senzori — NU conecta alimentare!</li>
-            <li><strong>Pin 9 (TD62783):</strong> Primește +30V HV. Nu atinge niciodată partea de 3.3V/5V.</li>
-          </ul>
+      <!-- Layers Filter -->
+      <div>
+        <div class="section-head">
+          <span class="section-title">Filtre Straturi (Layers)</span>
+          <div>
+            <button id="btn-l-all" class="link-btn">Toate</button>
+            <span style="color:#475569; margin:0 3px;">|</span>
+            <button id="btn-l-none" class="link-btn" style="color:#94a3b8;">Niciunul</button>
+          </div>
         </div>
+        <div id="layers-list"></div>
+      </div>
+
+      <!-- Interactive Inspector -->
+      <div>
+        <div class="section-head">
+          <span class="section-title">Inspector Interactiv</span>
+        </div>
+        <div id="inspector" class="inspector-card">
+          <div class="insp-title" style="color:#38bdf8;">Selectează o componentă sau un fir</div>
+          <div class="insp-desc">
+            Apasă pe orice cip (ESP32, RTC, DHT22, 74HC595D, TD62783AD, Butoane, VFD) sau traseu pentru a vedea pinii exacți, tensiunea și notele de siguranță.
+          </div>
+        </div>
+      </div>
+
+      <!-- Safety Warnings -->
+      <div class="safety-box">
+        <strong>Avertismente Critice la Lipire:</strong>
+        <ul>
+          <li><strong>Masa Comună (GND):</strong> Obligatoriu unită între 30V, Step-Down, ESP32, RTC, DHT22, Butoane, 74HC595 și TD62783.</li>
+          <li><strong>Strict 3.3V:</strong> RTC, DHT22 (+ R1 10kΩ) și 74HC595D se alimentează DOAR din <code>3V3</code> ESP32.</li>
+          <li><strong>VP / VN (ESP32):</strong> Doar intrări analogice — NU conecta alimentare!</li>
+          <li><strong>Filamentul VFD:</strong> Separat la 2.5V–5V — NU lega niciodată +30V!</li>
+        </ul>
       </div>
     </aside>
 
     <!-- SCHEMATIC CANVAS -->
-    <main id="canvas-wrapper" class="flex-1 relative overflow-hidden">
-      <svg id="schematic-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1860 1160" class="w-full h-full block">
+    <main id="canvas-wrap">
+      <svg id="schematic-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2020 1320">
         <defs>
-          <!-- Fine EDA Grid -->
-          <pattern id="grid-small" width="20" height="20" patternUnits="userSpaceOnUse">
-            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.7" />
+          <pattern id="grid-sm" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#162033" stroke-width="0.75" />
           </pattern>
-          <pattern id="grid-large" width="100" height="100" patternUnits="userSpaceOnUse">
-            <rect width="100" height="100" fill="url(#grid-small)" />
-            <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#283548" stroke-width="1.2" />
+          <pattern id="grid-lg" width="100" height="100" patternUnits="userSpaceOnUse">
+            <rect width="100" height="100" fill="url(#grid-sm)" />
+            <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1e293b" stroke-width="1.3" />
           </pattern>
-          <!-- VFD Glass Gradient -->
-          <linearGradient id="vfd-glass-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#042f2e" stop-opacity="0.92" />
-            <stop offset="50%" stop-color="#0f172a" stop-opacity="0.96" />
+          <linearGradient id="vfd-glass" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#042f2e" stop-opacity="0.94" />
+            <stop offset="50%" stop-color="#0b1322" stop-opacity="0.97" />
             <stop offset="100%" stop-color="#115e59" stop-opacity="0.88" />
           </linearGradient>
         </defs>
 
-        <!-- Pan & Zoom Viewport -->
         <g id="viewport">
-          <!-- Background Grid -->
-          <rect x="-2000" y="-2000" width="6000" height="5000" fill="#0f172a" />
-          <rect x="0" y="0" width="1860" height="1160" fill="url(#grid-large)" stroke="#334155" stroke-width="1.5" />
+          <rect x="-2500" y="-2500" width="7500" height="6500" fill="#0b1120" />
+          <rect x="0" y="0" width="2020" height="1320" fill="url(#grid-lg)" stroke="#334155" stroke-width="1.5" />
 
-          <!-- Title Block in Schematic -->
-          <g transform="translate(20, 1118)">
-            <rect x="0" y="0" width="620" height="30" rx="4" fill="#1e293b" stroke="#334155" stroke-width="1" />
-            <text x="12" y="19" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">
-              PROIECT: CONTROLER VFD FUTABA | ESP32 DevKit V4 + RTC DS3231 + 3×74HC595D + 3×TD62783AD | REV 1.0
+          <!-- Zone Headers -->
+          <g font-family="system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="1" fill="#64748b">
+            <text x="45" y="28">1. ALIMENTARE, ESP32 &amp; PERIFERICE (RTC, DHT22, BUTOANE)</text>
+            <text x="680" y="28">2. ZONA LOGICĂ (3.3V) — 3× 74HC595D</text>
+            <text x="1080" y="28">3. ZONA PUTERE (+30V) — 3× TD62783AD</text>
+            <text x="1510" y="28">4. TUB DISPLAY VFD FUTABA (LIVE)</text>
+          </g>
+
+          <!-- Title Cartouche -->
+          <g transform="translate(20, 1278)">
+            <rect x="0" y="0" width="840" height="28" rx="4" fill="#1e293b" stroke="#334155" stroke-width="1" />
+            <text x="12" y="18" fill="#94a3b8" font-family="Consolas, monospace" font-size="11" font-weight="600">
+              PROIECT: CONTROLER VFD FUTABA v2.0 | ESP32 DevKit V4 + RTC DS3231 + DHT22 + 3 BUTOANE + 3×74HC595D + 3×TD62783AD
             </text>
           </g>
 
-          <!-- Zone Headers -->
-          <g font-family="Inter, sans-serif" font-size="12" font-weight="700" letter-spacing="1" fill="#64748b">
-            <text x="60" y="28">1. ALIMENTARE &amp; MICROCONTROLLER</text>
-            <text x="600" y="28">2. ZONA LOGICĂ (3.3V) — 3× 74HC595D</text>
-            <text x="990" y="28">3. ZONA PUTERE (+30V) — 3× TD62783AD</text>
-            <text x="1420" y="28">4. TUB DISPLAY VFD FUTABA</text>
-          </g>
-
-          <!-- Dynamic Wire Layers -->
+          <!-- Wire Layers -->
           <g id="layer-gnd"></g>
           <g id="layer-p3v3"></g>
           <g id="layer-p5v"></g>
           <g id="layer-hv30"></g>
           <g id="layer-i2c"></g>
+          <g id="layer-dht"></g>
+          <g id="layer-btns"></g>
           <g id="layer-ctrl"></g>
           <g id="layer-bus595"></g>
           <g id="layer-busvfd"></g>
 
-          <!-- Dynamic Components Layer -->
+          <!-- Components Layer -->
           <g id="layer-components"></g>
         </g>
       </svg>
 
-      <!-- Bottom-right floating hint -->
-      <div id="zoom-indicator" class="absolute bottom-3 right-3 bg-slate-900/85 border border-slate-700/80 text-slate-400 text-[11px] px-3 py-1.5 rounded-lg pointer-events-none backdrop-blur-sm">
-        Drag: Pan &nbsp;•&nbsp; Scroll: Zoom &nbsp;•&nbsp; Click: Inspectează
-      </div>
+      <div class="canvas-hint">Drag: Pan • Scroll / Pinch: Zoom • Click: Inspectează</div>
     </main>
   </div>
 
-  <!-- MODAL: TABEL CONEXIUNI PIN-LA-PIN -->
-  <div id="modal-table" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-700 flex items-center justify-between bg-slate-800/60">
+  <!-- MODAL: TABEL PIN-LA-PIN -->
+  <div id="modal-table" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-100">Tabel Complet Conexiuni Pin-la-Pin (Referință la Lipire)</h2>
-          <p class="text-xs text-slate-400">ESP32 DevKit V4 + RTC DS3231 + 3× 74HC595D (SO16) + 3× TD62783AD (SOP18)</p>
+          <h2>Tabel Complet Conexiuni Pin-la-Pin (Referință la Lipire)</h2>
+          <p>ESP32 DevKit V4 + RTC DS3231 + DHT22 + 3 Butoane + 3× 74HC595D + 3× TD62783AD</p>
         </div>
-        <button id="btn-close-table" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
+        <button id="btn-close-modal" class="btn">✕ Închide</button>
       </div>
-
-      <div class="p-5 overflow-y-auto space-y-6 text-xs sm:text-sm">
-        <!-- Table 1 -->
+      <div class="modal-body">
         <div>
-          <h3 class="text-sm font-bold text-purple-400 mb-2">1. Legături directe 74HC595D ↔ TD62783AD (identic pentru U1→U4, U2→U5, U3→U6)</h3>
-          <div class="overflow-x-auto rounded-xl border border-slate-700">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-800 text-slate-300 text-xs uppercase">
-                <tr>
-                  <th class="px-3 py-2 border-b border-slate-700">Pin 74HC595D</th>
-                  <th class="px-3 py-2 border-b border-slate-700">Semnal (3.3V)</th>
-                  <th class="px-3 py-2 border-b border-slate-700">Pin TD62783AD</th>
-                  <th class="px-3 py-2 border-b border-slate-700">Ieșire HV (+30V) spre VFD</th>
-                </tr>
+          <h3 style="color:#c084fc;">1. Legături directe 74HC595D ↔ TD62783AD (identic pentru U1→U4, U2→U5, U3→U6)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Pin 74HC595D</th><th>Semnal (3.3V)</th><th>Pin TD62783AD</th><th>Ieșire HV (+30V) spre VFD</th></tr>
               </thead>
-              <tbody class="divide-y divide-slate-800 font-mono-tech text-xs">
-                <tr><td class="px-3 py-1.5">Pin 15</td><td class="px-3 py-1.5 text-purple-300">Q0</td><td class="px-3 py-1.5">Pin 1 (IN1)</td><td class="px-3 py-1.5 text-pink-400">Pin 18 (OUT1)</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5">Pin 1</td><td class="px-3 py-1.5 text-purple-300">Q1</td><td class="px-3 py-1.5">Pin 2 (IN2)</td><td class="px-3 py-1.5 text-pink-400">Pin 17 (OUT2)</td></tr>
-                <tr><td class="px-3 py-1.5">Pin 2</td><td class="px-3 py-1.5 text-purple-300">Q2</td><td class="px-3 py-1.5">Pin 3 (IN3)</td><td class="px-3 py-1.5 text-pink-400">Pin 16 (OUT3)</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5">Pin 3</td><td class="px-3 py-1.5 text-purple-300">Q3</td><td class="px-3 py-1.5">Pin 4 (IN4)</td><td class="px-3 py-1.5 text-pink-400">Pin 15 (OUT4)</td></tr>
-                <tr><td class="px-3 py-1.5">Pin 4</td><td class="px-3 py-1.5 text-purple-300">Q4</td><td class="px-3 py-1.5">Pin 5 (IN5)</td><td class="px-3 py-1.5 text-pink-400">Pin 14 (OUT5)</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5">Pin 5</td><td class="px-3 py-1.5 text-purple-300">Q5</td><td class="px-3 py-1.5">Pin 6 (IN6)</td><td class="px-3 py-1.5 text-pink-400">Pin 13 (OUT6)</td></tr>
-                <tr><td class="px-3 py-1.5">Pin 6</td><td class="px-3 py-1.5 text-purple-300">Q6</td><td class="px-3 py-1.5">Pin 7 (IN7)</td><td class="px-3 py-1.5 text-pink-400">Pin 12 (OUT7)</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5">Pin 7</td><td class="px-3 py-1.5 text-purple-300">Q7</td><td class="px-3 py-1.5">Pin 8 (IN8)</td><td class="px-3 py-1.5 text-pink-400">Pin 11 (OUT8)</td></tr>
+              <tbody class="mono">
+                <tr><td>Pin 15</td><td style="color:#c084fc;">Q0</td><td>Pin 1 (IN1)</td><td style="color:#f472b6;">Pin 18 (OUT1)</td></tr>
+                <tr><td>Pin 1</td><td style="color:#c084fc;">Q1</td><td>Pin 2 (IN2)</td><td style="color:#f472b6;">Pin 17 (OUT2)</td></tr>
+                <tr><td>Pin 2</td><td style="color:#c084fc;">Q2</td><td>Pin 3 (IN3)</td><td style="color:#f472b6;">Pin 16 (OUT3)</td></tr>
+                <tr><td>Pin 3</td><td style="color:#c084fc;">Q3</td><td>Pin 4 (IN4)</td><td style="color:#f472b6;">Pin 15 (OUT4)</td></tr>
+                <tr><td>Pin 4</td><td style="color:#c084fc;">Q4</td><td>Pin 5 (IN5)</td><td style="color:#f472b6;">Pin 14 (OUT5)</td></tr>
+                <tr><td>Pin 5</td><td style="color:#c084fc;">Q5</td><td>Pin 6 (IN6)</td><td style="color:#f472b6;">Pin 13 (OUT6)</td></tr>
+                <tr><td>Pin 6</td><td style="color:#c084fc;">Q6</td><td>Pin 7 (IN7)</td><td style="color:#f472b6;">Pin 12 (OUT7)</td></tr>
+                <tr><td>Pin 7</td><td style="color:#c084fc;">Q7</td><td>Pin 8 (IN8)</td><td style="color:#f472b6;">Pin 11 (OUT8)</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- Table 2 -->
         <div>
-          <h3 class="text-sm font-bold text-sky-400 mb-2">2. Comandă, Alimentare &amp; Cascadare (ESP32 ↔ 74HC595D &amp; TD62783AD)</h3>
-          <div class="overflow-x-auto rounded-xl border border-slate-700">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-800 text-slate-300 text-xs uppercase">
-                <tr>
-                  <th class="px-3 py-2 border-b border-slate-700">Cip / Pin</th>
-                  <th class="px-3 py-2 border-b border-slate-700">Conectat la</th>
-                  <th class="px-3 py-2 border-b border-slate-700">Observații</th>
-                </tr>
+          <h3 style="color:#38bdf8;">2. Comandă ESP32 ↔ 74HC595D &amp; TD62783AD</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Pin / Cip</th><th>Conectat la</th><th>Rol &amp; Observații</th></tr>
               </thead>
-              <tbody class="divide-y divide-slate-800 text-xs">
-                <tr><td class="px-3 py-1.5 font-mono-tech">74HC595 Pin 16 (VCC) &amp; Pin 10 (MR)</td><td class="px-3 py-1.5 text-emerald-400 font-semibold">+3.3V (ESP32 3V3)</td><td class="px-3 py-1.5 text-slate-400">Include C1/C2/C3 = 100nF între Pin 16 și GND.</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5 font-mono-tech">74HC595 Pin 8 (GND) &amp; Pin 13 (OE)</td><td class="px-3 py-1.5 text-slate-300 font-semibold">GND Comun</td><td class="px-3 py-1.5 text-slate-400">OE la GND activează permanent ieșirile.</td></tr>
-                <tr><td class="px-3 py-1.5 font-mono-tech">74HC595 Pin 11 (SHCP / Clock)</td><td class="px-3 py-1.5 text-sky-400 font-semibold">ESP32 GPIO 26</td><td class="px-3 py-1.5 text-slate-400">Legat în paralel la U1, U2 și U3.</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5 font-mono-tech">74HC595 Pin 12 (STCP / Latch)</td><td class="px-3 py-1.5 text-sky-400 font-semibold">ESP32 GPIO 27</td><td class="px-3 py-1.5 text-slate-400">Legat în paralel la U1, U2 și U3.</td></tr>
-                <tr><td class="px-3 py-1.5 font-mono-tech">U1 Pin 14 (DS / Data)</td><td class="px-3 py-1.5 text-sky-400 font-semibold">ESP32 GPIO 25</td><td class="px-3 py-1.5 text-slate-400">U1 Pin 9 (Q7S) → U2 Pin 14; U2 Pin 9 → U3 Pin 14; U3 Pin 9 = NC.</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5 font-mono-tech">TD62783 Pin 9 (VCC / Vs)</td><td class="px-3 py-1.5 text-red-400 font-semibold">+30V DC (HV)</td><td class="px-3 py-1.5 text-slate-400">Strict separat de +5V și +3.3V!</td></tr>
-                <tr><td class="px-3 py-1.5 font-mono-tech">TD62783 Pin 10 (GND)</td><td class="px-3 py-1.5 text-slate-300 font-semibold">GND Comun</td><td class="px-3 py-1.5 text-slate-400">Referința comună 0V pentru tot circuitul.</td></tr>
+              <tbody>
+                <tr><td class="mono">74HC595 Pin 16 (VCC) &amp; Pin 10 (MR)</td><td style="color:#4ade80; font-weight:600;">+3.3V (ESP32 3V3)</td><td>Adaugă condensator 100nF (C1–C3) între Pin 16 și GND.</td></tr>
+                <tr><td class="mono">74HC595 Pin 8 (GND)</td><td style="color:#cbd5e1; font-weight:600;">GND Comun</td><td>Referință 0V.</td></tr>
+                <tr><td class="mono">74HC595 Pin 13 (OE)</td><td style="color:#38bdf8; font-weight:600;">ESP32 GPIO 14</td><td>Legat în paralel la U1, U2, U3 — stingere instantanee VFD / PWM.</td></tr>
+                <tr><td class="mono">74HC595 Pin 11 (SHCP / Clock)</td><td style="color:#38bdf8; font-weight:600;">ESP32 GPIO 26</td><td>Legat în paralel la U1, U2, U3.</td></tr>
+                <tr><td class="mono">74HC595 Pin 12 (STCP / Latch)</td><td style="color:#38bdf8; font-weight:600;">ESP32 GPIO 27</td><td>Legat în paralel la U1, U2, U3.</td></tr>
+                <tr><td class="mono">U1 Pin 14 (DS / Data)</td><td style="color:#38bdf8; font-weight:600;">ESP32 GPIO 25</td><td>Cascadare: U1 Pin 9 → U2 Pin 14; U2 Pin 9 → U3 Pin 14; U3 Pin 9 = NC.</td></tr>
+                <tr><td class="mono">TD62783 Pin 9 (VCC / Vs)</td><td style="color:#f87171; font-weight:600;">+30V DC Direct</td><td>Fără rezistență! Strict separat de 5V și 3.3V.</td></tr>
+                <tr><td class="mono">TD62783 Pin 10 (GND)</td><td style="color:#cbd5e1; font-weight:600;">GND Comun</td><td>Unit cu masa sursei 30V și a ESP32.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- Table 3 -->
         <div>
-          <h3 class="text-sm font-bold text-yellow-400 mb-2">3. Modul RTC DS3231 (ZS-042) ↔ ESP32 DevKit V4</h3>
-          <div class="overflow-x-auto rounded-xl border border-slate-700">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-800 text-slate-300 text-xs uppercase">
-                <tr>
-                  <th class="px-3 py-2 border-b border-slate-700">Pin RTC DS3231</th>
-                  <th class="px-3 py-2 border-b border-slate-700">Pin ESP32 DevKit V4</th>
-                  <th class="px-3 py-2 border-b border-slate-700">Observații</th>
-                </tr>
+          <h3 style="color:#2dd4bf;">3. Periferice: RTC DS3231, Senzor DHT22 și 3 Butoane Fizice</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Componentă &amp; Pin</th><th>Pin ESP32 / Alimentare</th><th>Observații</th></tr>
               </thead>
-              <tbody class="divide-y divide-slate-800 text-xs font-mono-tech">
-                <tr><td class="px-3 py-1.5">VCC</td><td class="px-3 py-1.5 text-emerald-400">3V3</td><td class="px-3 py-1.5 font-sans text-slate-400">Strict 3.3V (NU 5V, protejează pinii I2C).</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5">GND</td><td class="px-3 py-1.5 text-slate-300">GND</td><td class="px-3 py-1.5 font-sans text-slate-400">Masă comună.</td></tr>
-                <tr><td class="px-3 py-1.5">SDA</td><td class="px-3 py-1.5 text-yellow-400">GPIO 21</td><td class="px-3 py-1.5 font-sans text-slate-400">Date I2C.</td></tr>
-                <tr class="bg-slate-800/30"><td class="px-3 py-1.5">SCL</td><td class="px-3 py-1.5 text-yellow-400">GPIO 22</td><td class="px-3 py-1.5 font-sans text-slate-400">Ceas I2C.</td></tr>
+              <tbody>
+                <tr><td class="mono">RTC DS3231 — VCC / GND</td><td class="mono" style="color:#4ade80;">3V3 / GND</td><td>Strict 3.3V (NU 5V!).</td></tr>
+                <tr><td class="mono">RTC DS3231 — SDA / SCL</td><td class="mono" style="color:#facc15;">GPIO 21 / GPIO 22</td><td>Bus I2C pentru ora și data exactă.</td></tr>
+                <tr><td class="mono">DHT22 — Pin 1 (VCC) / Pin 4 (GND)</td><td class="mono" style="color:#4ade80;">3V3 / GND</td><td>Pin 3 este NC (neconectat).</td></tr>
+                <tr><td class="mono">DHT22 — Pin 2 (DATA)</td><td class="mono" style="color:#2dd4bf;">GPIO 4 + R1 10kΩ la 3.3V</td><td>Rezistența pull-up de 10kΩ asigură citiri stabile.</td></tr>
+                <tr><td class="mono">BTN 1 — Wi-Fi ON/OFF</td><td class="mono" style="color:#fb923c;">GPIO 32 ↔ GND</td><td>Configurat INPUT_PULLUP în cod (fără rezistență externă).</td></tr>
+                <tr><td class="mono">BTN 2 — Bluetooth ON/OFF</td><td class="mono" style="color:#fb923c;">GPIO 33 ↔ GND</td><td>Configurat INPUT_PULLUP în cod.</td></tr>
+                <tr><td class="mono">BTN 3 — Stingere Neon / VFD</td><td class="mono" style="color:#fb923c;">GPIO 19 ↔ GND</td><td>Comută starea VFD prin GPIO 14 (OE).</td></tr>
               </tbody>
             </table>
           </div>
@@ -352,691 +741,655 @@
     </div>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-800 border border-emerald-500/60 text-emerald-300 px-4 py-2 rounded-xl text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
-    Fișierul SVG a fost descărcat!
-  </div>
+  <div id="toast">Fișierul SVG a fost descărcat!</div>
 
   <script>
     (function () {
       const SVG_NS = 'http://www.w3.org/2000/svg';
 
-      // Layer definitions
       const LAYERS = [
-        { id: 'hv30',   label: 'Alimentare +30V (HV)', color: '#ef4444', checked: true },
-        { id: 'p5v',    label: 'Alimentare +5V', color: '#f97316', checked: true },
-        { id: 'p3v3',   label: 'Alimentare +3.3V (Logică)', color: '#22c55e', checked: true },
-        { id: 'gnd',    label: 'Masă Comună (GND)', color: '#94a3b8', checked: true },
-        { id: 'ctrl',   label: 'Comandă ESP32 (Data/Clock/Latch)', color: '#38bdf8', checked: true },
-        { id: 'i2c',    label: 'Bus I2C (RTC DS3231)', color: '#eab308', checked: true },
-        { id: 'bus595', label: 'Legături 74HC595 → TD62783 (24 ch)', color: '#a855f7', checked: true },
-        { id: 'busvfd', label: 'Ieșiri HV spre Tubul VFD (24 ch)', color: '#ec4899', checked: true }
+        { id: 'hv30',   label: 'Alimentare +30V (HV)', color: '#ef4444' },
+        { id: 'p5v',    label: 'Alimentare +5V', color: '#f97316' },
+        { id: 'p3v3',   label: 'Alimentare +3.3V (Logică)', color: '#22c55e' },
+        { id: 'gnd',    label: 'Masă Comună (GND)', color: '#94a3b8' },
+        { id: 'i2c',    label: 'Bus I2C (RTC DS3231)', color: '#eab308' },
+        { id: 'dht',    label: 'Senzor DHT22 (GPIO 4 + 10kΩ)', color: '#2dd4bf' },
+        { id: 'btns',   label: 'Butoane Control (32, 33, 19)', color: '#fb923c' },
+        { id: 'ctrl',   label: 'Comandă 74HC595 + OE (GPIO 14)', color: '#38bdf8' },
+        { id: 'bus595', label: 'Legături 74HC595 → TD62783', color: '#a855f7' },
+        { id: 'busvfd', label: 'Ieșiri HV spre VFD (24 ch)', color: '#ec4899' }
       ];
 
-      // SVG Element Helper
       function el(tag, attrs = {}, parent = null) {
         const node = document.createElementNS(SVG_NS, tag);
-        for (const [k, v] of Object.entries(attrs)) {
-          node.setAttribute(k, v);
-        }
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
         if (parent) parent.appendChild(node);
         return node;
       }
 
-      function textEl(txt, x, y, attrs = {}, parent = null) {
+      function txt(str, x, y, attrs = {}, parent = null) {
         const node = el('text', Object.assign({
           x, y,
-          'font-family': 'JetBrains Mono, monospace',
-          'font-size': '11',
+          'font-family': 'Consolas, Monaco, monospace',
+          'font-size': '10.5',
           fill: '#e2e8f0'
         }, attrs), parent);
-        node.textContent = txt;
+        node.textContent = str;
         return node;
       }
 
-      // Inspector UI Updater
-      const inspectorCard = document.getElementById('inspector-card');
-      let selectedElement = null;
+      // Inspector
+      const inspector = document.getElementById('inspector');
+      let selectedEl = null;
 
       function showInspector(info) {
         if (!info) return;
-        const badgeColor = info.color || '#38bdf8';
-        inspectorCard.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div class="font-bold text-slate-100 text-sm leading-snug">${info.title}</div>
-            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-bold border"
-                  style="color:${badgeColor}; border-color:${badgeColor}66; background:${badgeColor}1a;">
-              ${info.voltage || 'INFO'}
-            </span>
+        const c = info.color || '#38bdf8';
+        inspector.innerHTML = `
+          <div class="insp-header">
+            <div class="insp-title">${info.title}</div>
+            <span class="insp-badge" style="color:${c}; border:1px solid ${c}66; background:${c}1a;">${info.voltage || 'INFO'}</span>
           </div>
-          ${info.pins ? `<div class="text-[11px] font-mono-tech bg-slate-900/90 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-sky-300">${info.pins}</div>` : ''}
-          <p class="text-xs text-slate-300 leading-relaxed">${info.desc}</p>
-          ${info.warn ? `<div class="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-700/50 rounded-lg px-2.5 py-1.5 leading-snug"><strong>Atenție:</strong> ${info.warn}</div>` : ''}
+          ${info.pins ? `<div class="insp-pins">${info.pins}</div>` : ''}
+          <div class="insp-desc">${info.desc}</div>
+          ${info.warn ? `<div class="insp-warn"><strong>Atenție:</strong> ${info.warn}</div>` : ''}
         `;
       }
 
-      function attachInteractive(group, info) {
-        group.addEventListener('mouseenter', () => {
-          if (!selectedElement) showInspector(info);
-        });
+      function makeInteractive(group, info) {
+        group.addEventListener('mouseenter', () => { if (!selectedEl) showInspector(info); });
         group.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (selectedElement) selectedElement.classList.remove('selected');
-          selectedElement = group;
+          if (selectedEl) selectedEl.classList.remove('selected');
+          selectedEl = group;
           group.classList.add('selected');
           showInspector(info);
         });
       }
 
-      // Draw orthogonal wire
-      function drawWire(layerId, d, color, info, strokeWidth = 2.2, dashed = false) {
+      function wire(layerId, d, color, info, width = 2.2, dashed = false) {
         const layer = document.getElementById('layer-' + layerId);
         const g = el('g', { class: 'wire-group', style: `color:${color}` }, layer);
-        // Invisible wide hit area for easy clicking
         el('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 12 }, g);
         el('path', {
-          d,
-          fill: 'none',
-          stroke: color,
-          'stroke-width': strokeWidth,
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round',
+          d, fill: 'none', stroke: color, 'stroke-width': width,
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round',
           ...(dashed ? { 'stroke-dasharray': '6 4' } : {})
         }, g);
-        attachInteractive(g, Object.assign({ color }, info));
+        makeInteractive(g, Object.assign({ color }, info));
         return g;
       }
 
-      function drawDot(layerId, cx, cy, color) {
-        const layer = document.getElementById('layer-' + layerId);
-        el('circle', { cx, cy, r: 3.6, fill: color, stroke: '#0f172a', 'stroke-width': 1 }, layer);
+      function dot(layerId, cx, cy, color) {
+        el('circle', { cx, cy, r: 3.5, fill: color, stroke: '#0b1120', 'stroke-width': 1 }, document.getElementById('layer-' + layerId));
       }
 
-      // =====================================================================
-      // BUILD COMPONENTS
-      // =====================================================================
+      // =========================================================
+      // COMPONENTS
+      // =========================================================
       const compLayer = document.getElementById('layer-components');
 
-      function drawComponentBox(x, y, w, h, title, subtitle, accentColor, info) {
+      function box(x, y, w, h, title, sub, accent, info) {
         const g = el('g', { class: 'comp-group' }, compLayer);
-        el('rect', {
-          class: 'comp-body',
-          x, y, width: w, height: h, rx: 8,
-          fill: '#1e293b',
-          stroke: accentColor,
-          'stroke-width': 1.8
-        }, g);
-        // Header strip
-        el('rect', {
-          x: x + 1, y: y + 1, width: w - 2, height: 30, rx: 7,
-          fill: accentColor, 'fill-opacity': '0.16'
-        }, g);
-        textEl(title, x + w / 2, y + 16, {
-          'text-anchor': 'middle', 'font-size': '12', 'font-weight': '700', fill: '#f8fafc'
-        }, g);
-        if (subtitle) {
-          textEl(subtitle, x + w / 2, y + 28, {
-            'text-anchor': 'middle', 'font-size': '9.5', fill: '#94a3b8'
-          }, g);
-        }
-        attachInteractive(g, Object.assign({ color: accentColor }, info));
+        el('rect', { class: 'comp-body', x, y, width: w, height: h, rx: 8, fill: '#1e293b', stroke: accent, 'stroke-width': 1.8 }, g);
+        el('rect', { x: x + 1, y: y + 1, width: w - 2, height: 30, rx: 7, fill: accent, 'fill-opacity': '0.16' }, g);
+        txt(title, x + w / 2, y + 15, { 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '700', fill: '#f8fafc' }, g);
+        if (sub) txt(sub, x + w / 2, y + 27, { 'text-anchor': 'middle', 'font-size': '9.5', fill: '#94a3b8' }, g);
+        makeInteractive(g, Object.assign({ color: accent }, info));
         return g;
       }
 
-      function drawPin(g, x, y, side, label, pinColor = '#cbd5e1') {
-        const stub = side === 'left' ? -10 : side === 'right' ? 10 : 0;
-        const stubY = side === 'top' ? -10 : side === 'bottom' ? 10 : 0;
-        el('line', {
-          x1: x, y1: y, x2: x + stub, y2: y + stubY,
-          stroke: '#94a3b8', 'stroke-width': 1.8
-        }, g);
-        el('circle', { cx: x + stub, cy: y + stubY, r: 2.5, fill: pinColor }, g);
-        if (side === 'left') {
-          textEl(label, x + 7, y + 3.5, { 'text-anchor': 'start', 'font-size': '10', fill: pinColor }, g);
-        } else if (side === 'right') {
-          textEl(label, x - 7, y + 3.5, { 'text-anchor': 'end', 'font-size': '10', fill: pinColor }, g);
-        } else if (side === 'top') {
-          textEl(label, x, y + 14, { 'text-anchor': 'middle', 'font-size': '9.5', fill: pinColor }, g);
-        } else if (side === 'bottom') {
-          textEl(label, x, y - 6, { 'text-anchor': 'middle', 'font-size': '9.5', fill: pinColor }, g);
-        }
+      function pin(g, x, y, side, label, color = '#cbd5e1') {
+        const dx = side === 'left' ? -10 : side === 'right' ? 10 : 0;
+        const dy = side === 'top' ? -10 : side === 'bottom' ? 10 : 0;
+        el('line', { x1: x, y1: y, x2: x + dx, y2: y + dy, stroke: '#94a3b8', 'stroke-width': 1.8 }, g);
+        el('circle', { cx: x + dx, cy: y + dy, r: 2.5, fill: color }, g);
+        if (side === 'left') txt(label, x + 7, y + 3.5, { 'text-anchor': 'start', 'font-size': '10', fill: color }, g);
+        if (side === 'right') txt(label, x - 7, y + 3.5, { 'text-anchor': 'end', 'font-size': '10', fill: color }, g);
+        if (side === 'top') txt(label, x, y + 14, { 'text-anchor': 'middle', 'font-size': '9.5', fill: color }, g);
+        if (side === 'bottom') txt(label, x, y - 6, { 'text-anchor': 'middle', 'font-size': '9.5', fill: color }, g);
       }
 
-      // 1A. Sursă Principală 30V DC (x=50, y=65, w=140, h=110)
-      const gPsu = drawComponentBox(50, 65, 140, 110, 'SURSĂ 30V DC', 'Alimentare Principală', '#ef4444', {
+      // 1A. Sursă 30V DC
+      const gPsu = box(40, 55, 145, 105, 'SURSĂ 30V DC', 'Alimentare HV', '#ef4444', {
         title: 'Sursă Principală 30V DC',
-        voltage: '+30V / GND',
-        pins: 'Borne: +30V (HV) și GND',
-        desc: 'Furnizează tensiunea înaltă (28V–30V) necesară pentru grilele și anozii tubului VFD (prin driverele TD62783AD) și alimentează intrarea convertorului Step-Down.',
-        warn: 'Nu conecta niciodată +30V direct la ESP32, RTC sau 74HC595D!'
+        voltage: '+30V Direct / GND',
+        pins: '+30V (Direct fără rezistență) → TD62783AD Pin 9 & Step-Down IN+',
+        desc: 'Alimentează direct (fără rezistență) pinul 9 VCC al celor 3 drivere TD62783AD și intrarea convertorului Step-Down.',
+        warn: 'Nu conecta niciodată +30V la ESP32, RTC, DHT22, 74HC595D sau filamentul VFD!'
       });
-      drawPin(gPsu, 190, 115, 'right', '+30V', '#ef4444');
-      drawPin(gPsu, 190, 150, 'right', 'GND', '#94a3b8');
+      pin(gPsu, 185, 105, 'right', '+30V', '#ef4444');
+      pin(gPsu, 185, 138, 'right', 'GND', '#94a3b8');
 
-      // 1B. Step-Down Converter (x=230, y=65, w=170, h=110)
-      const gBuck = drawComponentBox(230, 65, 170, 110, 'STEP-DOWN 5V', 'DFR0379 / POLOLU-2843', '#f97316', {
+      // 1B. Step-Down 5V
+      const gBuck = box(225, 55, 185, 105, 'STEP-DOWN 5V', 'DFR0379 / POLOLU-2843', '#f97316', {
         title: 'Convertor Step-Down (30V → 5V)',
         voltage: '30V IN → 5V OUT',
         pins: 'IN+ (+30V), IN- (GND) → OUT+ (+5V), OUT- (GND)',
-        desc: 'Coboară în siguranță tensiunea de 30V la 5V stabilizat pentru ESP32. Poți folosi DFR0379 (reglat la 5V) sau varianta în trepte (30V → DFR0379 12V → POLOLU-2843 fix 5V).',
-        warn: 'DFR0831 (max 24V) și U3V16F5 (step-up 16V) sunt incompatibile cu 30V!'
+        desc: 'Coboară 30V la 5.0V stabilizat pentru ESP32. Reglează DFR0379 la 5.0V cu multimetrul înainte de conectare (POLOLU-2843 este fix la 5V).'
       });
-      drawPin(gBuck, 230, 115, 'left', 'IN+', '#ef4444');
-      drawPin(gBuck, 230, 150, 'left', 'IN-', '#94a3b8');
-      drawPin(gBuck, 400, 115, 'right', 'OUT+ 5V', '#f97316');
-      drawPin(gBuck, 400, 150, 'right', 'OUT- GND', '#94a3b8');
+      pin(gBuck, 225, 105, 'left', 'IN+', '#ef4444');
+      pin(gBuck, 225, 138, 'left', 'IN-', '#94a3b8');
+      pin(gBuck, 410, 105, 'right', 'OUT+ 5V', '#f97316');
+      pin(gBuck, 410, 138, 'right', 'OUT- GND', '#94a3b8');
 
-      // 2. ESP32 DevKit V4 (x=110, y=270, w=250, h=370)
-      const gEsp = drawComponentBox(110, 270, 250, 370, 'ESP32 DevKit V4', 'ESP-32D • Logică 3.3V', '#38bdf8', {
+      // 2. ESP32 DevKit V4 (x=60, y=205, w=300, h=465)
+      const gEsp = box(60, 205, 300, 465, 'ESP32 DevKit V4', 'ESP-32D • Logică 3.3V', '#38bdf8', {
         title: 'Microcontroller ESP32 DevKit V4',
         voltage: 'IN: 5V | Logic: 3.3V',
-        pins: '5V(VIN), 3V3, GND | I2C: GPIO 21/22 | Shift: GPIO 25/26/27',
-        desc: 'Creierul sistemului. Primește 5V pe pinul VIN/5V și folosește regulatorul intern LDO pentru a genera 3.3V curat (pinul 3V3) cu care alimentează modulul RTC și cele 3 registre 74HC595D.',
-        warn: 'Pinii VP (GPIO36) și VN (GPIO39) sunt intrări analogice de senzori — NU conecta alimentare la ei!'
+        pins: '5V, 3V3, GND | I2C: 21/22 | DHT22: 4 | Butoane: 32,33,19 | 595: 25,26,27,14',
+        desc: 'Controlează ceasul RTC, citește DHT22, gestionează cele 3 butoane (Wi-Fi, Bluetooth, Stingere VFD) și trimite datele serial către registrele 74HC595D.',
+        warn: 'Pinii VP (GPIO36) și VN (GPIO39) sunt DOAR intrare analogică — NU conecta alimentare!'
       });
-      drawPin(gEsp, 360, 320, 'right', '5V (VIN)', '#f97316');
-      drawPin(gEsp, 360, 355, 'right', '3V3 (OUT)', '#22c55e');
-      drawPin(gEsp, 360, 390, 'right', 'GND', '#94a3b8');
-      drawPin(gEsp, 360, 445, 'right', 'GPIO 25 (DATA)', '#38bdf8');
-      drawPin(gEsp, 360, 480, 'right', 'GPIO 26 (CLOCK)', '#38bdf8');
-      drawPin(gEsp, 360, 515, 'right', 'GPIO 27 (LATCH)', '#38bdf8');
-      drawPin(gEsp, 360, 565, 'right', 'GPIO 21 (SDA)', '#eab308');
-      drawPin(gEsp, 360, 595, 'right', 'GPIO 22 (SCL)', '#eab308');
-      // Discrete warning box inside ESP32
-      el('rect', { x: 124, y: 608, width: 222, height: 22, rx: 4, fill: '#450a0a', stroke: '#991b1b', 'stroke-width': 1 }, gEsp);
-      textEl('⚠ VP / VN = NU se leagă la alimentare!', 235, 622, {
-        'text-anchor': 'middle', 'font-size': '9.5', fill: '#fca5a5', 'font-weight': '600'
+      pin(gEsp, 360, 250, 'right', '5V (VIN)', '#f97316');
+      pin(gEsp, 360, 280, 'right', '3V3 (OUT)', '#22c55e');
+      pin(gEsp, 360, 310, 'right', 'GND', '#94a3b8');
+      pin(gEsp, 360, 350, 'right', 'GPIO 25 (DATA / DS)', '#38bdf8');
+      pin(gEsp, 360, 380, 'right', 'GPIO 26 (CLOCK / SHCP)', '#38bdf8');
+      pin(gEsp, 360, 410, 'right', 'GPIO 27 (LATCH / STCP)', '#38bdf8');
+      pin(gEsp, 360, 440, 'right', 'GPIO 14 (OE / PWM Blank)', '#0ea5e9');
+      pin(gEsp, 360, 480, 'right', 'GPIO 21 (SDA — RTC)', '#eab308');
+      pin(gEsp, 360, 508, 'right', 'GPIO 22 (SCL — RTC)', '#eab308');
+      pin(gEsp, 360, 542, 'right', 'GPIO 4 (DHT22 DATA)', '#2dd4bf');
+      pin(gEsp, 360, 574, 'right', 'GPIO 32 (BTN1 Wi-Fi)', '#fb923c');
+      pin(gEsp, 360, 600, 'right', 'GPIO 33 (BTN2 BT)', '#fb923c');
+      pin(gEsp, 360, 626, 'right', 'GPIO 19 (BTN3 Neon)', '#fb923c');
+
+      el('rect', { x: 74, y: 640, width: 272, height: 22, rx: 4, fill: '#450a0a', stroke: '#991b1b', 'stroke-width': 1 }, gEsp);
+      txt('⚠ VP / VN = DOAR intrare analogică, NU alimentare!', 210, 654, {
+        'text-anchor': 'middle', 'font-size': '9', fill: '#fca5a5', 'font-weight': '700'
       }, gEsp);
 
-      // 3. RTC DS3231 / ZS-042 (x=110, y=760, w=250, h=190)
-      const gRtc = drawComponentBox(110, 760, 250, 190, 'RTC DS3231 (ZS-042)', 'Ceas Timp Real + 24C32N', '#eab308', {
+      // 3A. RTC DS3231 (x=60, y=710, w=260, h=155)
+      const gRtc = box(60, 710, 260, 155, 'RTC DS3231 (ZS-042)', 'Ceas Timp Real + Baterie', '#eab308', {
         title: 'Modul RTC DS3231 (ZS-042)',
         voltage: 'Strict 3.3V',
         pins: 'VCC → 3V3 | GND → GND | SDA → GPIO 21 | SCL → GPIO 22',
-        desc: 'Păstrează ora exactă cu baterie de backup. Comunică cu ESP32 pe magistrala I2C (pinii 21 și 22). Pinii 32K și SQW rămân neconectați.',
-        warn: 'Strict 3.3V, NU 5V! Alimentarea la 5V ar trimite semnale de 5V spre pinii I2C ai ESP32.'
+        desc: 'Menține ora și data exactă cu baterie de backup. Pinii 32K și SQW rămân neconectați.',
+        warn: 'Strict 3.3V! Alimentarea la 5V poate distruge pinii I2C ai ESP32.'
       });
-      drawPin(gRtc, 360, 810, 'right', 'VCC (3.3V)', '#22c55e');
-      drawPin(gRtc, 360, 840, 'right', 'GND', '#94a3b8');
-      drawPin(gRtc, 360, 875, 'right', 'SDA', '#eab308');
-      drawPin(gRtc, 360, 905, 'right', 'SCL', '#eab308');
-      el('rect', { x: 124, y: 920, width: 222, height: 20, rx: 4, fill: '#422006', stroke: '#a16207', 'stroke-width': 1 }, gRtc);
-      textEl('Strict 3.3V — NU alimenta la 5V!', 235, 933, {
-        'text-anchor': 'middle', 'font-size': '9.5', fill: '#fde047', 'font-weight': '600'
-      }, gRtc);
+      pin(gRtc, 320, 755, 'right', 'VCC (3.3V)', '#22c55e');
+      pin(gRtc, 320, 782, 'right', 'GND', '#94a3b8');
+      pin(gRtc, 320, 812, 'right', 'SDA', '#eab308');
+      pin(gRtc, 320, 840, 'right', 'SCL', '#eab308');
 
-      // 4 & 5. 3x 74HC595D (U1, U2, U3) & 3x TD62783AD (U4, U5, U6)
-      const rowY = [110, 440, 770];
+      // 3B. Senzor DHT22 (x=60, y=895, w=260, h=160)
+      const gDht = box(60, 895, 260, 160, 'SENZOR DHT22 (AM2302)', 'Temperatură & Umiditate', '#2dd4bf', {
+        title: 'Senzor Temperatură & Umiditate DHT22',
+        voltage: '+3.3V Logică',
+        pins: 'Pin 1 VCC (+3.3V) | Pin 2 DATA (GPIO 4 + R1 10kΩ la 3.3V) | Pin 3 NC | Pin 4 GND',
+        desc: 'Citește temperatura (°C) și umiditatea (% RH) afișate alternativ pe tubul VFD la fiecare 5 secunde.',
+        warn: 'Dacă folosești senzorul DHT22 simplu (cu 4 pini, fără plăcuță), rezistența R1 de 10kΩ între DATA și +3.3V este obligatorie!'
+      });
+      pin(gDht, 320, 940, 'right', '1: VCC (+3.3V)', '#22c55e');
+      pin(gDht, 320, 972, 'right', '2: DATA', '#2dd4bf');
+      pin(gDht, 320, 1002, 'right', '3: NC (Liber)', '#64748b');
+      pin(gDht, 320, 1032, 'right', '4: GND', '#94a3b8');
+
+      // Pull-up Resistor R1 (10kΩ) between DHT22 DATA (355,972) and +3.3V (355,940)
+      const gR1 = el('g', { class: 'comp-group' }, compLayer);
+      el('line', { x1: 355, y1: 940, x2: 355, y2: 947, stroke: '#22c55e', 'stroke-width': 1.8 }, gR1);
+      el('rect', { class: 'comp-body', x: 348, y: 947, width: 14, height: 18, rx: 2, fill: '#1e293b', stroke: '#2dd4bf', 'stroke-width': 1.6 }, gR1);
+      el('line', { x1: 355, y1: 965, x2: 355, y2: 972, stroke: '#2dd4bf', 'stroke-width': 1.8 }, gR1);
+      txt('R1 10kΩ', 366, 959, { 'font-size': '9', fill: '#5eead4', 'font-weight': '700' }, gR1);
+      makeInteractive(gR1, {
+        title: 'Rezistență Pull-Up R1 (10 kΩ)',
+        voltage: 'DATA ↔ +3.3V',
+        color: '#2dd4bf',
+        pins: 'Între DHT22 Pin 2 (DATA) și +3.3V',
+        desc: 'Menține linia de date DHT22 la nivel logic HIGH când senzorul nu transmite, prevenind erorile de citire.'
+      });
+
+      // 3C. Panou 3 Butoane Fizice (x=60, y=1090, w=310, h=165)
+      const gBtnPanel = box(60, 1090, 310, 165, 'PANOU 3 BUTOANE FIZICE', 'Push-Button → GND (INPUT_PULLUP)', '#fb923c', {
+        title: 'Panou 3 Butoane Fizice (Wi-Fi, BT, Neon)',
+        voltage: '3.3V INPUT_PULLUP → GND',
+        pins: 'BTN1: GPIO 32 | BTN2: GPIO 33 | BTN3: GPIO 19 | Comun: GND',
+        desc: 'Fiecare buton conectează pinul GPIO la GND la apăsare. Poți da click direct pe simbolurile celor 3 butoane din schemă pentru a testa simulatorul VFD!'
+      });
+
+      const btnDefs = [
+        { id: 'wifi', y: 1142, label: 'BTN1: Wi-Fi ON/OFF', gpio: 'GPIO 32' },
+        { id: 'bt',   y: 1182, label: 'BTN2: BT ON/OFF',    gpio: 'GPIO 33' },
+        { id: 'vfd',  y: 1222, label: 'BTN3: Neon ON/OFF',  gpio: 'GPIO 19' }
+      ];
+      btnDefs.forEach(b => {
+        pin(gBtnPanel, 370, b.y, 'right', b.gpio, '#fb923c');
+        // Interactive push-button graphic inside panel
+        const gb = el('g', { class: 'svg-btn', id: 'svg-btn-' + b.id }, compLayer);
+        el('rect', { x: 76, y: b.y - 13, width: 210, height: 26, rx: 6, fill: '#0f172a', stroke: '#fb923c', 'stroke-width': 1.2 }, gb);
+        // Push-button schematic symbol
+        el('circle', { cx: 92, cy: b.y + 2, r: 2.5, fill: '#94a3b8' }, gb);
+        el('circle', { cx: 112, cy: b.y + 2, r: 2.5, fill: '#fb923c' }, gb);
+        el('line', { x1: 92, y1: b.y - 4, x2: 112, y2: b.y - 4, stroke: '#e2e8f0', 'stroke-width': 1.8 }, gb);
+        el('line', { x1: 102, y1: b.y - 4, x2: 102, y2: b.y - 9, stroke: '#e2e8f0', 'stroke-width': 1.8 }, gb);
+        txt(b.label, 124, b.y + 4, { 'font-size': '10', fill: '#fed7aa', 'font-weight': '600' }, gb);
+        gb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleSimState(b.id);
+        });
+      });
+      pin(gBtnPanel, 215, 1255, 'bottom', 'COMUN GND', '#94a3b8');
+
+      // 4 & 5. 3x 74HC595D (U1–U3) & 3x TD62783AD (U4–U6)
+      const rowY = [110, 460, 810];
       const qPins = ['15 (Q0)', '1 (Q1)', '2 (Q2)', '3 (Q3)', '4 (Q4)', '5 (Q5)', '6 (Q6)', '7 (Q7)'];
       const inPins = ['1 (IN1)', '2 (IN2)', '3 (IN3)', '4 (IN4)', '5 (IN5)', '6 (IN6)', '7 (IN7)', '8 (IN8)'];
       const outPins = ['18 (OUT1)', '17 (OUT2)', '16 (OUT3)', '15 (OUT4)', '14 (OUT5)', '13 (OUT6)', '12 (OUT7)', '11 (OUT8)'];
 
       rowY.forEach((ry, idx) => {
-        const u595Name = `U${idx + 1}: 74HC595D`;
-        const uTdName  = `U${idx + 4}: TD62783AD`;
         const chStart = idx * 8 + 1;
         const chEnd = chStart + 7;
 
-        // 74HC595D Box (x=600, w=220, h=250)
-        const g595 = drawComponentBox(600, ry, 220, 250, u595Name, 'Registru 8-bit • SO16 (3.3V)', '#22c55e', {
-          title: `${u595Name} — Registru de deplasare (SO16)`,
+        // 74HC595D (x=680, w=220, h=250)
+        const g595 = box(680, ry, 220, 250, `U${idx + 1}: 74HC595D`, 'Registru 8-bit • SO16 (3.3V)', '#22c55e', {
+          title: `U${idx + 1}: 74HC595D — Registru de deplasare`,
           voltage: '+3.3V Logică',
-          pins: `VCC: Pin 16 | MR: Pin 10 | GND: Pin 8 | OE: Pin 13 | DS: Pin 14 | SHCP: Pin 11 | STCP: Pin 12 | Q7S: Pin 9`,
-          desc: `Primește date serial la 3.3V și comandă cele 8 intrări ale driverului U${idx + 4} (TD62783AD) pentru canalele CH${chStart}–CH${chEnd}. Include condensator de decuplare C${idx + 1}=100nF lângă Pin 16.`,
-          warn: 'Pin 10 (MR) trebuie legat obligatoriu la +3.3V, altfel cipul rămâne blocat în reset!'
+          pins: 'VCC:16 | MR:10 (+3.3V) | GND:8 | OE:13 (GPIO 14) | DS:14 | SHCP:11 | STCP:12 | Q7S:9',
+          desc: `Comandă intrările driverului U${idx + 4} (CH${chStart}–CH${chEnd}). Pin 13 (OE) este legat la GPIO 14 pentru stingere instantanee a neonului VFD și reglaj luminozitate PWM.`
         });
 
-        // Left pins of 74HC595D
-        drawPin(g595, 600, ry + 48,  'left', '16 (VCC)', '#22c55e');
-        drawPin(g595, 600, ry + 72,  'left', '10 (MR)', '#22c55e');
-        drawPin(g595, 600, ry + 102, 'left', '14 (DS)', '#38bdf8');
-        drawPin(g595, 600, ry + 128, 'left', '11 (SHCP)', '#38bdf8');
-        drawPin(g595, 600, ry + 154, 'left', '12 (STCP)', '#38bdf8');
-        drawPin(g595, 600, ry + 184, 'left', '13 (OE)', '#94a3b8');
-        drawPin(g595, 600, ry + 208, 'left', '8 (GND)', '#94a3b8');
-        drawPin(g595, 600, ry + 234, 'left', idx < 2 ? '9 (Q7S)' : '9 (Q7S) NC', idx < 2 ? '#38bdf8' : '#64748b');
+        pin(g595, 680, ry + 48,  'left', '16 (VCC)', '#22c55e');
+        pin(g595, 680, ry + 72,  'left', '10 (MR)', '#22c55e');
+        pin(g595, 680, ry + 102, 'left', '14 (DS)', '#38bdf8');
+        pin(g595, 680, ry + 128, 'left', '11 (SHCP)', '#38bdf8');
+        pin(g595, 680, ry + 154, 'left', '12 (STCP)', '#38bdf8');
+        pin(g595, 680, ry + 182, 'left', '13 (OE)', '#0ea5e9');
+        pin(g595, 680, ry + 208, 'left', '8 (GND)', '#94a3b8');
+        pin(g595, 680, ry + 234, 'left', idx < 2 ? '9 (Q7S)' : '9 (Q7S) NC', idx < 2 ? '#38bdf8' : '#64748b');
 
-        // Right pins of 74HC595D (Q0..Q7)
         for (let i = 0; i < 8; i++) {
-          const py = ry + 48 + i * 26;
-          drawPin(g595, 820, py, 'right', qPins[i], '#c084fc');
+          pin(g595, 900, ry + 48 + i * 26, 'right', qPins[i], '#c084fc');
         }
 
-        // Decoupling Capacitor Symbol C1/C2/C3 = 100nF near Pin 16
-        const capX = 562;
-        const capY = ry + 48;
+        // Decoupling Cap C1/C2/C3 (100nF)
+        const cx = 642, cy = ry + 48;
         const gCap = el('g', { class: 'comp-group' }, compLayer);
-        el('line', { x1: capX, y1: capY, x2: capX, y2: capY + 12, stroke: '#22c55e', 'stroke-width': 1.5 }, gCap);
-        el('line', { x1: capX - 7, y1: capY + 12, x2: capX + 7, y2: capY + 12, stroke: '#e2e8f0', 'stroke-width': 2 }, gCap);
-        el('line', { x1: capX - 7, y1: capY + 17, x2: capX + 7, y2: capY + 17, stroke: '#e2e8f0', 'stroke-width': 2 }, gCap);
-        el('line', { x1: capX, y1: capY + 17, x2: capX, y2: capY + 29, stroke: '#94a3b8', 'stroke-width': 1.5 }, gCap);
-        // Mini GND symbol under cap
-        el('line', { x1: capX - 6, y1: capY + 29, x2: capX + 6, y2: capY + 29, stroke: '#94a3b8', 'stroke-width': 1.5 }, gCap);
-        el('line', { x1: capX - 3, y1: capY + 32, x2: capX + 3, y2: capY + 32, stroke: '#94a3b8', 'stroke-width': 1.5 }, gCap);
-        textEl(`C${idx + 1}`, capX - 18, capY + 15, { 'font-size': '8.5', fill: '#94a3b8' }, gCap);
-        textEl('100nF', capX - 24, capY + 25, { 'font-size': '8', fill: '#64748b' }, gCap);
-        attachInteractive(gCap, {
+        el('line', { x1: cx, y1: cy, x2: cx, y2: cy + 10, stroke: '#22c55e', 'stroke-width': 1.5 }, gCap);
+        el('line', { x1: cx - 6, y1: cy + 10, x2: cx + 6, y2: cy + 10, stroke: '#e2e8f0', 'stroke-width': 2 }, gCap);
+        el('line', { x1: cx - 6, y1: cy + 15, x2: cx + 6, y2: cy + 15, stroke: '#e2e8f0', 'stroke-width': 2 }, gCap);
+        el('line', { x1: cx, y1: cy + 15, x2: cx, y2: cy + 25, stroke: '#94a3b8', 'stroke-width': 1.5 }, gCap);
+        el('line', { x1: cx - 5, y1: cy + 25, x2: cx + 5, y2: cy + 25, stroke: '#94a3b8', 'stroke-width': 1.5 }, gCap);
+        txt(`C${idx + 1} 100nF`, cx - 36, cy + 20, { 'font-size': '8', fill: '#94a3b8' }, gCap);
+        makeInteractive(gCap, {
           title: `Condensator decuplare C${idx + 1} (100 nF)`,
-          voltage: '3.3V — GND',
-          color: '#22c55e',
-          pins: `Între U${idx + 1} Pin 16 (VCC) și Pin 8 (GND)`,
-          desc: 'Condensator ceramic de 100nF (0.1µF) montat cât mai aproape de pinii de alimentare ai 74HC595D pentru a elimina zgomotul și erorile de afișare (flickering).'
+          voltage: '3.3V — GND', color: '#22c55e',
+          pins: `U${idx + 1} Pin 16 (VCC) ↔ GND`,
+          desc: 'Elimină zgomotul de comutație și erorile de afișare.'
         });
 
-        // TD62783AD Box (x=990, w=220, h=250)
-        const gTd = drawComponentBox(990, ry, 220, 250, uTdName, 'Driver HV 50V/0.5A • SOP18', '#ef4444', {
-          title: `${uTdName} — Driver High-Side Darlington (SOP18)`,
+        // TD62783AD (x=1080, w=220, h=250)
+        const gTd = box(1080, ry, 220, 250, `U${idx + 4}: TD62783AD`, 'Driver HV 50V/0.5A • SOP18', '#ef4444', {
+          title: `U${idx + 4}: TD62783AD — Driver High-Side`,
           voltage: 'IN: 3.3V | OUT: +30V HV',
-          pins: `Pin 9 (VCC/Vs): +30V | Pin 10 (GND): Masă comună | IN1–IN8 → OUT1–OUT8`,
-          desc: `Primește semnalele de 3.3V de la U${idx + 1} (prag minim 2.0V) și comută tensiunea înaltă de +30V către canalele CH${chStart}–CH${chEnd} ale tubului VFD.`,
-          warn: 'Atenție maximă la Pin 9 (+30V) și Pin 10 (GND) — nu inversa alimentarea!'
+          pins: 'Pin 9 (VCC): +30V Direct | Pin 10 (GND): Masă comună | IN1–8 → OUT1–8',
+          desc: `Comută +30V către canalele CH${chStart}–CH${chEnd} ale tubului VFD.`,
+          warn: 'Nu inversa Pin 9 (+30V) cu Pin 10 (GND)!'
         });
 
-        // Top & Bottom power pins on TD62783AD
-        drawPin(gTd, 1100, ry, 'top', 'Pin 9 (VCC +30V)', '#ef4444');
-        drawPin(gTd, 1100, ry + 250, 'bottom', 'Pin 10 (GND)', '#94a3b8');
+        pin(gTd, 1190, ry, 'top', 'Pin 9 (VCC +30V)', '#ef4444');
+        pin(gTd, 1190, ry + 250, 'bottom', 'Pin 10 (GND)', '#94a3b8');
 
-        // Left pins (IN1..IN8) and Right pins (OUT1..OUT8)
         for (let i = 0; i < 8; i++) {
           const py = ry + 48 + i * 26;
-          drawPin(gTd, 990, py, 'left', inPins[i], '#c084fc');
-          drawPin(gTd, 1210, py, 'right', outPins[i], '#f472b6');
+          pin(gTd, 1080, py, 'left', inPins[i], '#c084fc');
+          pin(gTd, 1300, py, 'right', outPins[i], '#f472b6');
 
-          // 8 Straight Parallel Wires: 74HC595 -> TD62783
-          drawWire('bus595', `M 830 ${py} L 980 ${py}`, '#a855f7', {
+          wire('bus595', `M 910 ${py} L 1070 ${py}`, '#a855f7', {
             title: `Canal Logic CH${chStart + i} (U${idx + 1} → U${idx + 4})`,
-            voltage: '3.3V Logică',
-            pins: `U${idx + 1} Pin ${qPins[i]} → U${idx + 4} Pin ${inPins[i]}`,
-            desc: 'Legătură directă pin-la-pin între registrul 74HC595D și intrarea driverului TD62783AD.'
+            voltage: '3.3V', pins: `U${idx + 1} ${qPins[i]} → U${idx + 4} ${inPins[i]}`,
+            desc: 'Legătură directă pin-la-pin între registru și driver.'
           }, 2);
 
-          // 8 Straight Parallel Wires: TD62783 -> VFD
-          drawWire('busvfd', `M 1220 ${py} L 1410 ${py}`, '#ec4899', {
-            title: `Canal HV +30V CH${chStart + i} (U${idx + 4} → Tub VFD)`,
-            voltage: '+30V Comutat',
-            pins: `U${idx + 4} Pin ${outPins[i]} → VFD CH${chStart + i}`,
-            desc: 'Ieșire de tensiune înaltă (+30V) care aprinde un segment (anod) sau activează un digit (grilă) pe tubul VFD Futaba.'
+          wire('busvfd', `M 1310 ${py} L 1500 ${py}`, '#ec4899', {
+            title: `Canal HV +30V CH${chStart + i} (U${idx + 4} → VFD)`,
+            voltage: '+30V Comutat', pins: `U${idx + 4} ${outPins[i]} → VFD CH${chStart + i}`,
+            desc: 'Comandă un segment (anod) sau un digit (grilă) pe tubul VFD.'
           }, 2.2);
         }
       });
 
-      // 6. Tub Display VFD Futaba (x=1420, y=90, w=380, h=960)
+      // 6. TUB DISPLAY VFD FUTABA + LIVE SIMULATOR (x=1510, y=90, w=450, h=1000)
       const gVfd = el('g', { class: 'comp-group' }, compLayer);
-      el('rect', {
-        class: 'comp-body',
-        x: 1420, y: 90, width: 380, height: 960, rx: 14,
-        fill: 'url(#vfd-glass-grad)',
-        stroke: '#2dd4bf',
-        'stroke-width': 2.2
+      el('rect', { class: 'comp-body', x: 1510, y: 90, width: 450, height: 1000, rx: 14, fill: 'url(#vfd-glass)', stroke: '#2dd4bf', 'stroke-width': 2.2 }, gVfd);
+      el('rect', { x: 1522, y: 102, width: 426, height: 976, rx: 10, fill: 'none', stroke: '#2dd4bf', 'stroke-opacity': '0.22', 'stroke-dasharray': '8 4' }, gVfd);
+
+      txt('TUB DISPLAY VFD FUTABA', 1735, 132, { 'text-anchor': 'middle', 'font-size': '15', 'font-weight': '700', fill: '#5eead4' }, gVfd);
+      txt('Simulator Live • 24 canale +30V comutat', 1735, 150, { 'text-anchor': 'middle', 'font-size': '10.5', fill: '#99f6e4' }, gVfd);
+
+      // Live VFD Phosphor Screen Box
+      el('rect', { x: 1590, y: 410, width: 340, height: 165, rx: 10, fill: '#021212', stroke: '#14b8a6', 'stroke-width': 1.5 }, gVfd);
+
+      // Status Badges (Wi-Fi, BT, Mode) inside VFD
+      const vfdWifiEl = txt('● Wi-Fi', 1610, 434, { 'font-size': '11', 'font-weight': '700', fill: '#2dd4bf' }, gVfd);
+      const vfdBtEl   = txt('● BT',    1685, 434, { 'font-size': '11', 'font-weight': '700', fill: '#38bdf8' }, gVfd);
+      const vfdModeEl = txt('CEAS + DATĂ', 1912, 434, { 'text-anchor': 'end', 'font-size': '10', fill: '#5eead4' }, gVfd);
+
+      // Main & Sub VFD Readouts
+      const vfdMainEl = txt('12:58:24', 1760, 502, {
+        class: 'vfd-glow', 'text-anchor': 'middle', 'font-size': '44', 'font-weight': '700', fill: '#2dd4bf', 'letter-spacing': '3'
       }, gVfd);
-      // Inner glass reflection border
-      el('rect', {
-        x: 1432, y: 102, width: 356, height: 936, rx: 10,
-        fill: 'none', stroke: '#2dd4bf', 'stroke-opacity': '0.25', 'stroke-width': 1, 'stroke-dasharray': '8 4'
+      const vfdSubEl  = txt('26.12.2026', 1760, 540, {
+        class: 'vfd-glow', 'text-anchor': 'middle', 'font-size': '20', 'font-weight': '600', fill: '#5eead4', 'letter-spacing': '2'
+      }, gVfd);
+      const vfdOffMsg = txt('VFD STINS (OE = HIGH / GPIO 14)', 1760, 563, {
+        'text-anchor': 'middle', 'font-size': '9.5', fill: '#f87171', opacity: '0'
       }, gVfd);
 
-      textEl('TUB DISPLAY VFD FUTABA', 1610, 128, {
-        'text-anchor': 'middle', 'font-size': '14', 'font-weight': '700', fill: '#5eead4'
-      }, gVfd);
-      textEl('Anozi (Segmente) + Grile (Digiti)', 1610, 146, {
-        'text-anchor': 'middle', 'font-size': '10.5', fill: '#99f6e4'
-      }, gVfd);
-      textEl('24 canale +30V comutat', 1610, 161, {
-        'text-anchor': 'middle', 'font-size': '10', fill: '#2dd4bf'
-      }, gVfd);
-
-      // Stylized Phosphor VFD Clock Preview inside tube
-      el('rect', {
-        x: 1525, y: 420, width: 245, height: 110, rx: 8,
-        fill: '#021515', stroke: '#14b8a6', 'stroke-width': 1.2
-      }, gVfd);
-      textEl('22:40:15', 1647, 488, {
-        class: 'vfd-glow',
-        'text-anchor': 'middle', 'font-size': '38', 'font-weight': '700', fill: '#2dd4bf', 'letter-spacing': '3'
-      }, gVfd);
-      textEl('FUTABA VFD PHOSPHOR DISPLAY', 1647, 516, {
-        'text-anchor': 'middle', 'font-size': '9', fill: '#14b8a6', 'letter-spacing': '1.5'
-      }, gVfd);
-
-      // VFD 24 Channel Pins
+      // 24 VFD Pins
       rowY.forEach((ry, idx) => {
         const chStart = idx * 8 + 1;
         for (let i = 0; i < 8; i++) {
-          const py = ry + 48 + i * 26;
-          drawPin(gVfd, 1420, py, 'left', `CH${chStart + i}`, '#f472b6');
+          pin(gVfd, 1510, ry + 48 + i * 26, 'left', `CH${chStart + i}`, '#f472b6');
         }
       });
 
-      // VFD Filament Pins (F1, F2) at bottom
-      drawPin(gVfd, 1540, 1050, 'bottom', 'F1 (Filament)', '#fbbf24');
-      drawPin(gVfd, 1680, 1050, 'bottom', 'F2 (Filament)', '#fbbf24');
+      pin(gVfd, 1650, 1090, 'bottom', 'F1 (Filament)', '#fbbf24');
+      pin(gVfd, 1820, 1090, 'bottom', 'F2 (Filament)', '#fbbf24');
 
-      attachInteractive(gVfd, {
-        title: 'Tub Display VFD Futaba',
-        voltage: '+30V HV + Filament',
+      makeInteractive(gVfd, {
+        title: 'Tub Display VFD Futaba (Simulator Live)',
+        voltage: '+30V HV + Filament 2.5–5V',
         color: '#2dd4bf',
         pins: 'CH1–CH24 (Anozi & Grile) | F1, F2 (Filament)',
-        desc: 'Display fluorescent cu vid (VFD). Cele 24 de canale primesc +30V comutat de la driverele TD62783AD (U4, U5, U6). Filamentul (F1, F2) emite electronii necesari aprinderii fosforului.',
-        warn: 'Filamentul necesită o alimentare separată de tensiune joasă (de obicei 2V–5V AC sau DC conform foii de catalog a tubului).'
+        desc: 'Afișează alternativ Ora+Data (RTC) și Temperatura+Umiditatea (DHT22) la fiecare 5 secunde. Se stinge instantaneu la apăsarea BTN3 (prin GPIO 14 → OE).',
+        warn: 'Filamentul (F1, F2) se alimentează separat la 2.5V–5V — NICIODATĂ la +30V!'
       });
 
-      // Separate Filament Power Block at bottom right
-      const gFil = drawComponentBox(1450, 1085, 320, 58, 'ALIMENTARE FILAMENT', 'Separată, tensiune joasă (conform tub Futaba)', '#fbbf24', {
+      // Filament Power Block
+      box(1565, 1140, 340, 74, 'ALIMENTARE FILAMENT VFD', 'Separată 2.5V–5V (NU +30V!)', '#fbbf24', {
         title: 'Alimentare Filament VFD (F1 / F2)',
-        voltage: 'Tensiune joasă (ex. 2.5V–5V)',
-        pins: 'F1 ↔ F2 (Catod / Filament)',
-        desc: 'Circuit separat dedicat încălzirii filamentului tubului VFD Futaba. Tensiunea exactă depinde de modelul tubului (nu depăși valoarea nominală ca să nu arzi filamentul).'
+        voltage: '2.5V – 5V (AC sau DC)',
+        pins: 'F1 ↔ F2 + referință la GND comun',
+        desc: 'Încălzește catodul tubului VFD. Se poate alimenta dintr-o înfășurare de 3–5V AC a transformatorului sau din +5V printr-o rezistență de 10–22Ω / 1W.',
+        warn: 'Conectarea la +30V arde filamentul instantaneu!'
       });
-      drawWire('p5v', 'M 1540 1060 L 1540 1085', '#fbbf24', {
-        title: 'Conexiune Filament F1', voltage: 'Tensiune joasă', pins: 'VFD F1 ↔ Sursă Filament', desc: 'Alimentare filament tub VFD.'
-      }, 2, true);
-      drawWire('p5v', 'M 1680 1060 L 1680 1085', '#fbbf24', {
-        title: 'Conexiune Filament F2', voltage: 'Tensiune joasă', pins: 'VFD F2 ↔ Sursă Filament', desc: 'Alimentare filament tub VFD.'
-      }, 2, true);
+      wire('p5v', 'M 1650 1100 L 1650 1140', '#fbbf24', { title: 'Filament F1', voltage: '2.5–5V', pins: 'VFD F1 ↔ Sursă Filament', desc: 'Alimentare filament.' }, 2, true);
+      wire('p5v', 'M 1820 1100 L 1820 1140', '#fbbf24', { title: 'Filament F2', voltage: '2.5–5V', pins: 'VFD F2 ↔ Sursă Filament', desc: 'Alimentare filament.' }, 2, true);
 
+      // =========================================================
+      // ROUTE WIRES
+      // =========================================================
 
-      // =====================================================================
-      // ROUTE POWER & SIGNAL BUSES
-      // =====================================================================
+      // 1. +30V HV (Red)
+      wire('hv30', 'M 195 105 L 215 105', '#ef4444', { title: '+30V → Step-Down', voltage: '+30V DC', pins: 'Sursă +30V → Step-Down IN+', desc: 'Intrare convertor step-down.' }, 2.8);
+      dot('hv30', 205, 105, '#ef4444');
+      wire('hv30', 'M 205 105 L 205 46 L 1405 46 L 1405 780', '#ef4444', { title: 'Magistrală +30V HV (Directă)', voltage: '+30V DC', pins: 'Sursă +30V → U4, U5, U6 Pin 9 (VCC)', desc: 'Fără rezistență! Alimentează exclusiv driverele TD62783AD.' }, 2.8);
+      wire('hv30', 'M 1190 46 L 1190 100', '#ef4444', { title: 'U4 Pin 9 (+30V)', voltage: '+30V', pins: 'Magistrală +30V → U4 Pin 9', desc: 'Alimentare HV U4.' }, 2.4);
+      dot('hv30', 1190, 46, '#ef4444');
+      wire('hv30', 'M 1405 430 L 1190 430 L 1190 450', '#ef4444', { title: 'U5 Pin 9 (+30V)', voltage: '+30V', pins: 'Magistrală +30V → U5 Pin 9', desc: 'Alimentare HV U5.' }, 2.4);
+      dot('hv30', 1405, 430, '#ef4444');
+      wire('hv30', 'M 1405 780 L 1190 780 L 1190 800', '#ef4444', { title: 'U6 Pin 9 (+30V)', voltage: '+30V', pins: 'Magistrală +30V → U6 Pin 9', desc: 'Alimentare HV U6.' }, 2.4);
 
-      // --- 1. +30V HV RAIL (Red) ---
-      // PSU (+30V: 200,115) -> Step-Down IN+ (220,115) & up to top rail (y=52) -> across to x=1310 -> down to U4, U5, U6 Pin 9
-      drawWire('hv30', 'M 200 115 L 220 115', '#ef4444', {
-        title: 'Alimentare +30V (Sursă → Step-Down)', voltage: '+30V DC', pins: 'Sursă +30V → Step-Down IN+', desc: 'Alimentează intrarea convertorului Step-Down.'
-      }, 2.8);
-      drawDot('hv30', 210, 115, '#ef4444');
-      drawWire('hv30', 'M 210 115 L 210 52 L 1310 52 L 1310 740', '#ef4444', {
-        title: 'Magistrală Principală +30V (HV)', voltage: '+30V DC', pins: 'Sursă +30V → U4, U5, U6 Pin 9 (VCC)', desc: 'Magistrala de tensiune înaltă care alimentează exclusiv driverele TD62783AD.', warn: 'Complet izolată de circuitele de 5V și 3.3V!'
-      }, 2.8);
-      // Taps to U4, U5, U6 Pin 9 (x=1100, y=ry-10)
-      drawWire('hv30', 'M 1100 52 L 1100 100', '#ef4444', { title: 'Alimentare U4 (+30V)', voltage: '+30V DC', pins: 'Magistrală +30V → U4 Pin 9 (VCC)', desc: 'Alimentare HV pentru TD62783AD #1.' }, 2.4);
-      drawDot('hv30', 1100, 52, '#ef4444');
-      drawWire('hv30', 'M 1310 410 L 1100 410 L 1100 430', '#ef4444', { title: 'Alimentare U5 (+30V)', voltage: '+30V DC', pins: 'Magistrală +30V → U5 Pin 9 (VCC)', desc: 'Alimentare HV pentru TD62783AD #2.' }, 2.4);
-      drawDot('hv30', 1310, 410, '#ef4444');
-      drawWire('hv30', 'M 1310 740 L 1100 740 L 1100 760', '#ef4444', { title: 'Alimentare U6 (+30V)', voltage: '+30V DC', pins: 'Magistrală +30V → U6 Pin 9 (VCC)', desc: 'Alimentare HV pentru TD62783AD #3.' }, 2.4);
+      // 2. +5V (Orange)
+      wire('p5v', 'M 420 105 L 442 105 L 442 250 L 370 250', '#f97316', { title: 'Alimentare +5V Stabilizat', voltage: '+5V DC', pins: 'Step-Down OUT+ → ESP32 Pin 5V', desc: 'Alimentează placa ESP32 DevKit V4.' }, 2.6);
 
-      // --- 2. +5V RAIL (Orange) ---
-      // Step-Down OUT+ (410,115) -> ESP32 5V VIN (370,320)
-      drawWire('p5v', 'M 410 115 L 430 115 L 430 245 L 392 245 L 392 320 L 370 320', '#f97316', {
-        title: 'Alimentare +5V Stabilizat', voltage: '+5V DC', pins: 'Step-Down OUT+ → ESP32 Pin 5V (VIN)', desc: 'Alimentează placa ESP32 DevKit V4. Regulatorul intern al ESP32 va coborî acești 5V la 3.3V pentru procesor și logică.'
-      }, 2.6);
-
-      // --- 3. +3.3V LOGIC RAIL (Green) ---
-      // Main vertical rail at x=455 from y=158 down to y=842
-      drawWire('p3v3', 'M 370 355 L 455 355', '#22c55e', {
-        title: 'Ieșire +3.3V din ESP32', voltage: '+3.3V DC', pins: 'ESP32 Pin 3V3 → Magistrală Logică +3.3V', desc: 'Sursa de 3.3V pentru RTC DS3231 și toate cele 3 registre 74HC595D.'
-      }, 2.6);
-      drawWire('p3v3', 'M 455 158 L 455 810 L 370 810', '#22c55e', {
-        title: 'Magistrală Logică +3.3V', voltage: '+3.3V DC', pins: 'ESP32 3V3 → RTC VCC + U1/U2/U3 Pin 16 (VCC) & Pin 10 (MR)', desc: 'Asigură compatibilitatea logică la 3.3V între ESP32, RTC și registrele 74HC595D.'
-      }, 2.4);
-      drawDot('p3v3', 455, 355, '#22c55e');
+      // 3. +3.3V Logic (Green) — main vertical bus at x=472
+      wire('p3v3', 'M 370 280 L 472 280', '#22c55e', { title: 'Ieșire +3.3V ESP32', voltage: '+3.3V DC', pins: 'ESP32 3V3 → Magistrală +3.3V', desc: 'Alimentează RTC, DHT22 și toate cele 3 registre 74HC595D.' }, 2.6);
+      wire('p3v3', 'M 472 158 L 472 940 L 330 940', '#22c55e', { title: 'Magistrală +3.3V Logică', voltage: '+3.3V DC', pins: 'ESP32 3V3 → RTC, DHT22 (+ R1 10kΩ), U1–U3 Pin 16 & 10', desc: 'Toată logica lucrează exclusiv la 3.3V.' }, 2.3);
+      dot('p3v3', 472, 280, '#22c55e');
+      wire('p3v3', 'M 472 755 L 330 755', '#22c55e', { title: 'RTC +3.3V', voltage: '+3.3V', pins: 'Magistrală +3.3V → RTC VCC', desc: 'Alimentare RTC DS3231.' }, 2);
+      dot('p3v3', 472, 755, '#22c55e');
+      dot('p3v3', 355, 940, '#22c55e');
 
       rowY.forEach((ry, idx) => {
-        // Pin 16 (VCC) = ry+48, Pin 10 (MR) = ry+72
-        drawWire('p3v3', `M 455 ${ry + 48} L 590 ${ry + 48}`, '#22c55e', {
-          title: `Alimentare +3.3V → U${idx + 1} (Pin 16 VCC & Pin 10 MR)`, voltage: '+3.3V DC', pins: `Magistrală +3.3V → U${idx + 1} Pin 16 & Pin 10`, desc: 'Alimentează registrul 74HC595D și menține pinul MR (Master Reset) activ sus.'
-        }, 2);
-        drawWire('p3v3', `M 578 ${ry + 48} L 578 ${ry + 72} L 590 ${ry + 72}`, '#22c55e', {
-          title: `U${idx + 1} Pin 10 (MR) la +3.3V`, voltage: '+3.3V DC', pins: `U${idx + 1} Pin 10 (MR) → +3.3V`, desc: 'Dezactivează reset-ul permanent.'
-        }, 1.8);
-        drawDot('p3v3', 578, ry + 48, '#22c55e');
-        drawDot('p3v3', 562, ry + 48, '#22c55e');
-        if (idx > 0) drawDot('p3v3', 455, ry + 48, '#22c55e');
+        wire('p3v3', `M 472 ${ry + 48} L 670 ${ry + 48}`, '#22c55e', { title: `U${idx + 1} +3.3V (Pin 16 & 10)`, voltage: '+3.3V', pins: `Magistrală +3.3V → U${idx + 1} Pin 16 (VCC) & Pin 10 (MR)`, desc: 'Alimentare registru + MR dezactivat.' }, 2);
+        wire('p3v3', `M 656 ${ry + 48} L 656 ${ry + 72} L 670 ${ry + 72}`, '#22c55e', { title: `U${idx + 1} Pin 10 (MR)`, voltage: '+3.3V', pins: `U${idx + 1} Pin 10 → +3.3V`, desc: 'Menține registrul activ.' }, 1.8);
+        dot('p3v3', 656, ry + 48, '#22c55e');
+        dot('p3v3', 642, ry + 48, '#22c55e');
+        if (idx > 0) dot('p3v3', 472, ry + 48, '#22c55e');
       });
 
-      // --- 4. COMMON GROUND (GND - Slate Gray) ---
-      // PSU GND (200,150) -> Step-Down IN- (220,150)
-      drawWire('gnd', 'M 200 150 L 220 150', '#94a3b8', {
-        title: 'Masă Comună (GND)', voltage: '0V Referință', pins: 'Sursă GND → Step-Down IN-', desc: 'Punctul comun de referință 0V.'
-      }, 2.4);
-      // Step-Down OUT- (410,150) -> Main GND vertical bus at x=420 down to y=1090
-      drawWire('gnd', 'M 410 150 L 420 150 L 420 1090 L 1345 1090 L 1345 386', '#94a3b8', {
-        title: 'Magistrală Masă Comună (GND)', voltage: '0V Referință', pins: 'Unește GND: Sursă 30V, Step-Down, ESP32, RTC, U1–U3 (Pin 8, 13), U4–U6 (Pin 10)', desc: 'Obligatorie pentru comunicarea între logica de 3.3V și driverele de 30V. Nu adună tensiunile!'
-      }, 2.4);
-      // ESP32 GND (370,390) & RTC GND (370,840)
-      drawWire('gnd', 'M 370 390 L 420 390', '#94a3b8', { title: 'ESP32 GND', voltage: '0V', pins: 'ESP32 GND → Magistrală GND', desc: 'Masa microcontrollerului.' }, 2.2);
-      drawDot('gnd', 420, 390, '#94a3b8');
-      drawWire('gnd', 'M 370 840 L 420 840', '#94a3b8', { title: 'RTC DS3231 GND', voltage: '0V', pins: 'RTC GND → Magistrală GND', desc: 'Masa modulului RTC.' }, 2.2);
-      drawDot('gnd', 420, 840, '#94a3b8');
+      // 4. GND Common (Slate) — main vertical bus at x=496
+      wire('gnd', 'M 195 138 L 215 138', '#94a3b8', { title: 'GND Sursă → Step-Down', voltage: '0V', pins: 'Sursă GND → Step-Down IN-', desc: 'Masă comună.' }, 2.4);
+      wire('gnd', 'M 420 138 L 496 138 L 496 1268 L 1435 1268 L 1435 384', '#94a3b8', { title: 'Magistrală Masă Comună (GND)', voltage: '0V', pins: 'Unește toate masele din circuit', desc: 'Obligatorie pentru funcționarea întregului montaj.' }, 2.4);
+      wire('gnd', 'M 370 310 L 496 310', '#94a3b8', { title: 'ESP32 GND', voltage: '0V', pins: 'ESP32 GND → Magistrală GND', desc: 'Masa ESP32.' }, 2.2);
+      dot('gnd', 496, 310, '#94a3b8');
+      wire('gnd', 'M 330 782 L 496 782', '#94a3b8', { title: 'RTC GND', voltage: '0V', pins: 'RTC GND → Magistrală GND', desc: 'Masa RTC.' }, 2);
+      dot('gnd', 496, 782, '#94a3b8');
+      wire('gnd', 'M 330 1032 L 496 1032', '#94a3b8', { title: 'DHT22 GND', voltage: '0V', pins: 'DHT22 Pin 4 → Magistrală GND', desc: 'Masa DHT22.' }, 2);
+      dot('gnd', 496, 1032, '#94a3b8');
+      wire('gnd', 'M 215 1265 L 215 1268 L 496 1268', '#94a3b8', { title: 'Butoane Comun GND', voltage: '0V', pins: 'Panou Butoane GND → Magistrală GND', desc: 'Masa comună a celor 3 butoane.' }, 2.2);
+      dot('gnd', 496, 1268, '#94a3b8');
 
-      // U1, U2, U3 GND (Pin 8 = ry+208, Pin 13 OE = ry+184) & U4, U5, U6 GND (Pin 10 = 1100, ry+260)
       rowY.forEach((ry, idx) => {
-        drawWire('gnd', `M 420 ${ry + 208} L 590 ${ry + 208}`, '#94a3b8', {
-          title: `U${idx + 1} GND & OE`, voltage: '0V', pins: `U${idx + 1} Pin 8 (GND) & Pin 13 (OE) → GND`, desc: 'Masa registrului și activarea ieșirilor (OE=LOW).'
-        }, 1.9);
-        drawWire('gnd', `M 578 ${ry + 208} L 578 ${ry + 184} L 590 ${ry + 184}`, '#94a3b8', {
-          title: `U${idx + 1} Pin 13 (OE) la GND`, voltage: '0V', pins: `U${idx + 1} Pin 13 (OE) → GND`, desc: 'Menține ieșirile Q0–Q7 active permanent.'
-        }, 1.8);
-        drawDot('gnd', 420, ry + 208, '#94a3b8');
-        drawDot('gnd', 578, ry + 208, '#94a3b8');
-
-        // TD62783AD Pin 10 GND tap to right GND bus at x=1345
-        const gndTapY = idx < 2 ? ry + 276 : 1090;
-        drawWire('gnd', `M 1100 ${ry + 260} L 1100 ${gndTapY} L 1345 ${gndTapY}`, '#94a3b8', {
-          title: `U${idx + 4} Pin 10 (GND)`, voltage: '0V', pins: `U${idx + 4} Pin 10 → Magistrală GND`, desc: 'Masa comună a driverului TD62783AD.'
-        }, 2.2);
-        if (idx === 1) drawDot('gnd', 1345, gndTapY, '#94a3b8');
+        wire('gnd', `M 496 ${ry + 208} L 670 ${ry + 208}`, '#94a3b8', { title: `U${idx + 1} Pin 8 (GND)`, voltage: '0V', pins: `U${idx + 1} Pin 8 → Magistrală GND`, desc: 'Masa 74HC595D.' }, 2);
+        dot('gnd', 496, ry + 208, '#94a3b8');
+        const gndY = idx < 2 ? ry + 274 : 1268;
+        wire('gnd', `M 1190 ${ry + 260} L 1190 ${gndY} L 1435 ${gndY}`, '#94a3b8', { title: `U${idx + 4} Pin 10 (GND)`, voltage: '0V', pins: `U${idx + 4} Pin 10 → Magistrală GND`, desc: 'Masa TD62783AD.' }, 2.2);
+        if (idx === 1) dot('gnd', 1435, gndY, '#94a3b8');
       });
 
-      // --- 5. I2C BUS (Yellow) ---
-      // ESP32 GPIO 21 (370,565) -> RTC SDA (370,875) via x=395
-      drawWire('i2c', 'M 370 565 L 395 565 L 395 875 L 370 875', '#eab308', {
-        title: 'Bus I2C — SDA (Date)', voltage: '3.3V I2C', pins: 'ESP32 GPIO 21 ↔ RTC DS3231 SDA', desc: 'Linia bidirecțională de date pentru citirea orei din DS3231.'
-      }, 2.2);
-      // ESP32 GPIO 22 (370,595) -> RTC SCL (370,905) via x=382
-      drawWire('i2c', 'M 370 595 L 382 595 L 382 905 L 370 905', '#eab308', {
-        title: 'Bus I2C — SCL (Ceas)', voltage: '3.3V I2C', pins: 'ESP32 GPIO 22 ↔ RTC DS3231 SCL', desc: 'Linia de sincronizare (clock) pentru protocolul I2C.'
-      }, 2.2);
+      // 5. I2C Bus (Yellow)
+      wire('i2c', 'M 370 480 L 408 480 L 408 812 L 330 812', '#eab308', { title: 'I2C SDA (RTC)', voltage: '3.3V I2C', pins: 'ESP32 GPIO 21 ↔ RTC SDA', desc: 'Date I2C ceas.' }, 2.2);
+      wire('i2c', 'M 370 508 L 396 508 L 396 840 L 330 840', '#eab308', { title: 'I2C SCL (RTC)', voltage: '3.3V I2C', pins: 'ESP32 GPIO 22 ↔ RTC SCL', desc: 'Ceas I2C.' }, 2.2);
 
-      // --- 6. ESP32 CONTROL BUS (Cyan) ---
-      // CLOCK: GPIO 26 (370,480) -> vertical bus x=485 -> U1, U2, U3 Pin 11 (ry+128)
-      drawWire('ctrl', 'M 370 480 L 485 480', '#38bdf8', {
-        title: 'Semnal CLOCK (SHCP)', voltage: '3.3V Digital', pins: 'ESP32 GPIO 26 → U1, U2, U3 Pin 11 (SHCP)', desc: 'Sincronizează deplasarea biților în toate cele 3 registre simultan.'
-      }, 2.2);
-      drawWire('ctrl', `M 485 ${rowY[0] + 128} L 485 ${rowY[2] + 128}`, '#38bdf8', {
-        title: 'Magistrală CLOCK (SHCP)', voltage: '3.3V Digital', pins: 'Comun în paralel la U1, U2, U3 Pin 11', desc: 'Toate registrele primesc același semnal de ceas.'
-      }, 2.2);
-      drawDot('ctrl', 485, 480, '#38bdf8');
+      // 6. DHT22 DATA (Teal)
+      wire('dht', 'M 370 542 L 424 542 L 424 972 L 330 972', '#2dd4bf', { title: 'DHT22 DATA (1-Wire)', voltage: '3.3V + R1 10kΩ', pins: 'ESP32 GPIO 4 ↔ DHT22 Pin 2 (DATA)', desc: 'Citește temperatura și umiditatea.' }, 2.3);
+      dot('dht', 355, 972, '#2dd4bf');
 
-      // LATCH: GPIO 27 (370,515) -> vertical bus x=512 -> U1, U2, U3 Pin 12 (ry+154)
-      drawWire('ctrl', 'M 370 515 L 512 515', '#0ea5e9', {
-        title: 'Semnal LATCH (STCP)', voltage: '3.3V Digital', pins: 'ESP32 GPIO 27 → U1, U2, U3 Pin 12 (STCP)', desc: 'Transferă simultan toți cei 24 de biți din registre către ieșirile Q0–Q7.'
-      }, 2.2);
-      drawWire('ctrl', `M 512 ${rowY[0] + 154} L 512 ${rowY[2] + 154}`, '#0ea5e9', {
-        title: 'Magistrală LATCH (STCP)', voltage: '3.3V Digital', pins: 'Comun în paralel la U1, U2, U3 Pin 12', desc: 'Actualizează ecranul VFD fără artefacte vizuale.'
-      }, 2.2);
-      drawDot('ctrl', 512, 515, '#0ea5e9');
+      // 7. 3 Buttons (Warm Orange)
+      wire('btns', 'M 370 574 L 454 574 L 454 1142 L 380 1142', '#fb923c', { title: 'BTN1 — Wi-Fi ON/OFF', voltage: '3.3V INPUT_PULLUP', pins: 'ESP32 GPIO 32 ↔ BTN1 → GND', desc: 'Activează / dezactivează modulul Wi-Fi al ESP32.' }, 2.1);
+      wire('btns', 'M 370 600 L 444 600 L 444 1182 L 380 1182', '#fb923c', { title: 'BTN2 — Bluetooth ON/OFF', voltage: '3.3V INPUT_PULLUP', pins: 'ESP32 GPIO 33 ↔ BTN2 → GND', desc: 'Activează / dezactivează Bluetooth-ul ESP32.' }, 2.1);
+      wire('btns', 'M 370 626 L 434 626 L 434 1222 L 380 1222', '#fb923c', { title: 'BTN3 — Stingere Neon / VFD', voltage: '3.3V INPUT_PULLUP', pins: 'ESP32 GPIO 19 ↔ BTN3 → GND', desc: 'Stinge/aprinde display-ul VFD instantaneu prin GPIO 14 (OE).' }, 2.1);
+
+      // 8. ESP32 -> 74HC595D Control + OE (Cyan/Blue)
+      // CLOCK (GPIO 26 -> x=530)
+      wire('ctrl', 'M 370 380 L 530 380', '#38bdf8', { title: 'CLOCK (SHCP)', voltage: '3.3V', pins: 'ESP32 GPIO 26 → U1, U2, U3 Pin 11', desc: 'Ceas deplasare biți.' }, 2.2);
+      wire('ctrl', `M 530 ${rowY[0] + 128} L 530 ${rowY[2] + 128}`, '#38bdf8', { title: 'Magistrală CLOCK', voltage: '3.3V', pins: 'Paralel la U1–U3 Pin 11', desc: 'Sincronizare registre.' }, 2.2);
+      dot('ctrl', 530, 380, '#38bdf8');
+
+      // LATCH (GPIO 27 -> x=556)
+      wire('ctrl', 'M 370 410 L 556 410', '#0284c7', { title: 'LATCH (STCP)', voltage: '3.3V', pins: 'ESP32 GPIO 27 → U1, U2, U3 Pin 12', desc: 'Transferă cei 24 biți spre ieșiri.' }, 2.2);
+      wire('ctrl', `M 556 ${rowY[0] + 154} L 556 ${rowY[2] + 154}`, '#0284c7', { title: 'Magistrală LATCH', voltage: '3.3V', pins: 'Paralel la U1–U3 Pin 12', desc: 'Actualizare simultană VFD.' }, 2.2);
+      dot('ctrl', 556, 410, '#0284c7');
+
+      // OE / PWM Blank (GPIO 14 -> x=582)
+      wire('ctrl', 'M 370 440 L 582 440', '#0ea5e9', { title: 'OE / PWM Blank (Stingere VFD)', voltage: '3.3V / PWM', pins: 'ESP32 GPIO 14 → U1, U2, U3 Pin 13 (OE)', desc: 'LOW = VFD aprins, HIGH = VFD stins instantaneu. Suportă și PWM pentru luminozitate!' }, 2.2, true);
+      wire('ctrl', `M 582 ${rowY[0] + 182} L 582 ${rowY[2] + 182}`, '#0ea5e9', { title: 'Magistrală OE (GPIO 14)', voltage: '3.3V / PWM', pins: 'Paralel la U1–U3 Pin 13 (OE)', desc: 'Controlează stingerea neonului și luminozitatea.' }, 2.2, true);
+      dot('ctrl', 582, 440, '#0ea5e9');
 
       rowY.forEach((ry, idx) => {
-        drawWire('ctrl', `M 485 ${ry + 128} L 590 ${ry + 128}`, '#38bdf8', {
-          title: `CLOCK → U${idx + 1} Pin 11`, voltage: '3.3V', pins: `GPIO 26 → U${idx + 1} Pin 11 (SHCP)`, desc: 'Intrare ceas registru.'
-        }, 2);
-        drawWire('ctrl', `M 512 ${ry + 154} L 590 ${ry + 154}`, '#0ea5e9', {
-          title: `LATCH → U${idx + 1} Pin 12`, voltage: '3.3V', pins: `GPIO 27 → U${idx + 1} Pin 12 (STCP)`, desc: 'Intrare latch registru.'
-        }, 2);
+        wire('ctrl', `M 530 ${ry + 128} L 670 ${ry + 128}`, '#38bdf8', { title: `CLOCK → U${idx + 1} Pin 11`, voltage: '3.3V', pins: `GPIO 26 → U${idx + 1} Pin 11`, desc: 'Clock.' }, 2);
+        wire('ctrl', `M 556 ${ry + 154} L 670 ${ry + 154}`, '#0284c7', { title: `LATCH → U${idx + 1} Pin 12`, voltage: '3.3V', pins: `GPIO 27 → U${idx + 1} Pin 12`, desc: 'Latch.' }, 2);
+        wire('ctrl', `M 582 ${ry + 182} L 670 ${ry + 182}`, '#0ea5e9', { title: `OE → U${idx + 1} Pin 13`, voltage: '3.3V/PWM', pins: `GPIO 14 → U${idx + 1} Pin 13`, desc: 'Output Enable.' }, 2, true);
         if (idx === 1) {
-          drawDot('ctrl', 485, ry + 128, '#38bdf8');
-          drawDot('ctrl', 512, ry + 154, '#0ea5e9');
+          dot('ctrl', 530, ry + 128, '#38bdf8');
+          dot('ctrl', 556, ry + 154, '#0284c7');
+          dot('ctrl', 582, ry + 182, '#0ea5e9');
         }
       });
 
-      // DATA: GPIO 25 (370,445) -> U1 Pin 14 (590, 212) via x=538
-      drawWire('ctrl', `M 370 445 L 538 445 L 538 ${rowY[0] + 102} L 590 ${rowY[0] + 102}`, '#7dd3fc', {
-        title: 'Semnal DATA (DS) → U1', voltage: '3.3V Digital', pins: 'ESP32 GPIO 25 → U1 Pin 14 (DS)', desc: 'Trimite șirul serial de 24 de biți în primul registru 74HC595D.'
-      }, 2.4);
+      // DATA + Cascade (x=610)
+      wire('ctrl', `M 370 350 L 610 350 L 610 ${rowY[0] + 102} L 670 ${rowY[0] + 102}`, '#7dd3fc', { title: 'DATA (DS) → U1', voltage: '3.3V', pins: 'ESP32 GPIO 25 → U1 Pin 14 (DS)', desc: 'Intrare serială de date.' }, 2.4);
+      wire('ctrl', `M 670 ${rowY[0] + 234} L 618 ${rowY[0] + 234} L 618 ${rowY[1] + 102} L 670 ${rowY[1] + 102}`, '#7dd3fc', { title: 'Cascadare U1 → U2', voltage: '3.3V', pins: 'U1 Pin 9 (Q7S) → U2 Pin 14 (DS)', desc: 'Lanț serial.' }, 2.2);
+      wire('ctrl', `M 670 ${rowY[1] + 234} L 618 ${rowY[1] + 234} L 618 ${rowY[2] + 102} L 670 ${rowY[2] + 102}`, '#7dd3fc', { title: 'Cascadare U2 → U3', voltage: '3.3V', pins: 'U2 Pin 9 (Q7S) → U3 Pin 14 (DS)', desc: 'Lanț serial. U3 Pin 9 rămâne liber.' }, 2.2);
 
-      // CASCADE 1: U1 Pin 9 (590, 344) -> U2 Pin 14 (590, 542) via x=546
-      drawWire('ctrl', `M 590 ${rowY[0] + 234} L 546 ${rowY[0] + 234} L 546 ${rowY[1] + 102} L 590 ${rowY[1] + 102}`, '#7dd3fc', {
-        title: 'Cascadare U1 → U2', voltage: '3.3V Digital', pins: 'U1 Pin 9 (Q7S) → U2 Pin 14 (DS)', desc: 'Biții împinși afară din U1 intră automat în U2.'
-      }, 2.2);
+      // =========================================================
+      // LIVE VFD SIMULATOR LOGIC
+      // =========================================================
+      const simState = { wifi: true, bt: true, vfd: true, page: 0, auto: true };
 
-      // CASCADE 2: U2 Pin 9 (590, 674) -> U3 Pin 14 (590, 872) via x=546
-      drawWire('ctrl', `M 590 ${rowY[1] + 234} L 546 ${rowY[1] + 234} L 546 ${rowY[2] + 102} L 590 ${rowY[2] + 102}`, '#7dd3fc', {
-        title: 'Cascadare U2 → U3', voltage: '3.3V Digital', pins: 'U2 Pin 9 (Q7S) → U3 Pin 14 (DS)', desc: 'Biții împinși afară din U2 intră automat în U3. U3 Pin 9 rămâne neconectat (NC).'
-      }, 2.2);
+      function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
-      // =====================================================================
-      // LAYER FILTER CHECKBOXES
-      // =====================================================================
+      function renderVfdSimulator() {
+        // Update Sidebar buttons
+        const bWifi = document.getElementById('sim-wifi');
+        const bBt   = document.getElementById('sim-bt');
+        const bVfd  = document.getElementById('sim-vfd');
+        const bMode = document.getElementById('sim-mode');
+
+        bWifi.className = 'sim-toggle ' + (simState.wifi ? 'on' : '');
+        document.getElementById('sim-wifi-st').textContent = simState.wifi ? 'ON' : 'OFF';
+
+        bBt.className = 'sim-toggle ' + (simState.bt ? 'on' : '');
+        document.getElementById('sim-bt-st').textContent = simState.bt ? 'ON' : 'OFF';
+
+        bVfd.className = 'sim-toggle ' + (simState.vfd ? 'on' : 'off-vfd');
+        document.getElementById('sim-vfd-st').textContent = simState.vfd ? 'ON' : 'OFF';
+
+        document.getElementById('sim-mode-st').textContent = simState.auto ? 'AUTO 5s' : (simState.page === 0 ? 'CEAS' : 'DHT22');
+
+        // Update SVG VFD Display
+        if (!simState.vfd) {
+          vfdMainEl.setAttribute('opacity', '0.07');
+          vfdSubEl.setAttribute('opacity', '0.07');
+          vfdWifiEl.setAttribute('opacity', '0.12');
+          vfdBtEl.setAttribute('opacity', '0.12');
+          vfdModeEl.setAttribute('opacity', '0.12');
+          vfdOffMsg.setAttribute('opacity', '1');
+          return;
+        }
+
+        vfdMainEl.setAttribute('opacity', '1');
+        vfdSubEl.setAttribute('opacity', '1');
+        vfdModeEl.setAttribute('opacity', '1');
+        vfdOffMsg.setAttribute('opacity', '0');
+
+        vfdWifiEl.setAttribute('opacity', simState.wifi ? '1' : '0.18');
+        vfdBtEl.setAttribute('opacity', simState.bt ? '1' : '0.18');
+
+        if (simState.page === 0) {
+          const now = new Date();
+          vfdMainEl.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+          vfdSubEl.textContent  = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()}`;
+          vfdModeEl.textContent = 'CEAS + DATĂ (RTC)';
+        } else {
+          vfdMainEl.textContent = '23.4°C';
+          vfdSubEl.textContent  = '48% RH';
+          vfdModeEl.textContent = 'TEMP + UMID (DHT22)';
+        }
+      }
+
+      function toggleSimState(key) {
+        if (key === 'wifi') simState.wifi = !simState.wifi;
+        if (key === 'bt')   simState.bt   = !simState.bt;
+        if (key === 'vfd')  simState.vfd  = !simState.vfd;
+        renderVfdSimulator();
+      }
+
+      document.getElementById('sim-wifi').addEventListener('click', () => toggleSimState('wifi'));
+      document.getElementById('sim-bt').addEventListener('click', () => toggleSimState('bt'));
+      document.getElementById('sim-vfd').addEventListener('click', () => toggleSimState('vfd'));
+      document.getElementById('sim-mode').addEventListener('click', () => {
+        simState.page = simState.page === 0 ? 1 : 0;
+        renderVfdSimulator();
+      });
+
+      setInterval(() => {
+        if (simState.vfd && simState.page === 0) renderVfdSimulator();
+      }, 1000);
+
+      setInterval(() => {
+        if (simState.auto) {
+          simState.page = simState.page === 0 ? 1 : 0;
+          renderVfdSimulator();
+        }
+      }, 5000);
+
+      renderVfdSimulator();
+
+      // =========================================================
+      // LAYER FILTERS
+      // =========================================================
       const layersList = document.getElementById('layers-list');
-      const checkboxes = {};
-
-      LAYERS.forEach(layer => {
-        const label = document.createElement('label');
-        label.className = 'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 cursor-pointer transition text-xs';
-        label.innerHTML = `
-          <input type="checkbox" ${layer.checked ? 'checked' : ''} class="rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-0 cursor-pointer" />
-          <span class="w-3 h-3 rounded-sm shrink-0" style="background:${layer.color}; box-shadow: 0 0 6px ${layer.color}66;"></span>
-          <span class="text-slate-300 truncate">${layer.label}</span>
-        `;
-        const cb = label.querySelector('input');
-        checkboxes[layer.id] = cb;
+      const cbs = {};
+      LAYERS.forEach(l => {
+        const lbl = document.createElement('label');
+        lbl.className = 'layer-item';
+        lbl.innerHTML = `<input type="checkbox" checked /><span class="layer-swatch" style="background:${l.color};"></span><span>${l.label}</span>`;
+        const cb = lbl.querySelector('input');
+        cbs[l.id] = cb;
         cb.addEventListener('change', () => {
-          document.getElementById('layer-' + layer.id).style.display = cb.checked ? '' : 'none';
+          document.getElementById('layer-' + l.id).style.display = cb.checked ? '' : 'none';
         });
-        layersList.appendChild(label);
+        layersList.appendChild(lbl);
       });
 
-      document.getElementById('btn-layers-all').addEventListener('click', () => {
-        LAYERS.forEach(l => {
-          checkboxes[l.id].checked = true;
-          document.getElementById('layer-' + l.id).style.display = '';
-        });
+      document.getElementById('btn-l-all').addEventListener('click', () => {
+        LAYERS.forEach(l => { cbs[l.id].checked = true; document.getElementById('layer-' + l.id).style.display = ''; });
+      });
+      document.getElementById('btn-l-none').addEventListener('click', () => {
+        LAYERS.forEach(l => { cbs[l.id].checked = false; document.getElementById('layer-' + l.id).style.display = 'none'; });
       });
 
-      document.getElementById('btn-layers-none').addEventListener('click', () => {
-        LAYERS.forEach(l => {
-          checkboxes[l.id].checked = false;
-          document.getElementById('layer-' + l.id).style.display = 'none';
-        });
-      });
+      // =========================================================
+      // PAN & ZOOM
+      // =========================================================
+      const wrap = document.getElementById('canvas-wrap');
+      const vp = document.getElementById('viewport');
+      const zLbl = document.getElementById('zoom-label');
+      let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
 
-      // =====================================================================
-      // PAN & ZOOM ENGINE
-      // =====================================================================
-      const wrapper = document.getElementById('canvas-wrapper');
-      const viewport = document.getElementById('viewport');
-      const zoomLabel = document.getElementById('zoom-label');
-
-      let scale = 1;
-      let tx = 0;
-      let ty = 0;
-      let isDragging = false;
-      let startX = 0;
-      let startY = 0;
-
-      function applyTransform() {
-        viewport.setAttribute('transform', `translate(${tx}, ${ty}) scale(${scale})`);
-        zoomLabel.textContent = Math.round(scale * 100) + '%';
+      function updateTransform() {
+        vp.setAttribute('transform', `translate(${tx}, ${ty}) scale(${scale})`);
+        zLbl.textContent = Math.round(scale * 100) + '%';
       }
 
-      function resetView() {
-        scale = 1;
-        tx = 0;
-        ty = 0;
-        applyTransform();
-      }
-
-      wrapper.addEventListener('wheel', (e) => {
+      wrap.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.12 : 0.89;
-        const newScale = Math.min(3.5, Math.max(0.4, scale * factor));
-        const rect = wrapper.getBoundingClientRect();
-        const mx = (e.clientX - rect.left) * (1860 / rect.width);
-        const my = (e.clientY - rect.top) * (1160 / rect.height);
-        tx = mx - (mx - tx) * (newScale / scale);
-        ty = my - (my - ty) * (newScale / scale);
-        scale = newScale;
-        applyTransform();
+        const f = e.deltaY < 0 ? 1.12 : 0.89;
+        const ns = Math.min(3.5, Math.max(0.35, scale * f));
+        const r = wrap.getBoundingClientRect();
+        const mx = (e.clientX - r.left) * (2020 / r.width);
+        const my = (e.clientY - r.top) * (1320 / r.height);
+        tx = mx - (mx - tx) * (ns / scale);
+        ty = my - (my - ty) * (ns / scale);
+        scale = ns;
+        updateTransform();
       }, { passive: false });
 
-      wrapper.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.wire-group, .comp-group')) return;
-        isDragging = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        if (selectedElement) {
-          selectedElement.classList.remove('selected');
-          selectedElement = null;
-        }
+      wrap.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.wire-group, .comp-group, .svg-btn')) return;
+        dragging = true; sx = e.clientX; sy = e.clientY;
+        if (selectedEl) { selectedEl.classList.remove('selected'); selectedEl = null; }
       });
-
       window.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-        const rect = wrapper.getBoundingClientRect();
-        const dx = (e.clientX - startX) * (1860 / rect.width);
-        const dy = (e.clientY - startY) * (1160 / rect.height);
-        tx += dx;
-        ty += dy;
-        startX = e.clientX;
-        startY = e.clientY;
-        applyTransform();
+        if (!dragging) return;
+        const r = wrap.getBoundingClientRect();
+        tx += (e.clientX - sx) * (2020 / r.width);
+        ty += (e.clientY - sy) * (1320 / r.height);
+        sx = e.clientX; sy = e.clientY;
+        updateTransform();
       });
+      window.addEventListener('pointerup', () => { dragging = false; });
 
-      window.addEventListener('pointerup', () => { isDragging = false; });
+      document.getElementById('btn-zin').addEventListener('click', () => { scale = Math.min(3.5, scale * 1.2); updateTransform(); });
+      document.getElementById('btn-zout').addEventListener('click', () => { scale = Math.max(0.35, scale / 1.2); updateTransform(); });
+      document.getElementById('btn-zfit').addEventListener('click', () => { scale = 1; tx = 0; ty = 0; updateTransform(); });
 
-      document.getElementById('btn-zoom-in').addEventListener('click', () => {
-        scale = Math.min(3.5, scale * 1.2);
-        applyTransform();
-      });
-      document.getElementById('btn-zoom-out').addEventListener('click', () => {
-        scale = Math.max(0.4, scale / 1.2);
-        applyTransform();
-      });
-      document.getElementById('btn-zoom-reset').addEventListener('click', resetView);
-
-      // =====================================================================
-      // SIDEBAR, MODAL, DOWNLOAD SVG & PRINT
-      // =====================================================================
+      // =========================================================
+      // SIDEBAR, MODAL, EXPORT SVG & PRINT
+      // =========================================================
       const sidebar = document.getElementById('sidebar');
-      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
-        sidebar.classList.toggle('hidden');
-      });
+      if (window.innerWidth <= 768) sidebar.classList.add('collapsed');
+      document.getElementById('btn-sidebar').addEventListener('click', () => sidebar.classList.toggle('collapsed'));
 
       const modal = document.getElementById('modal-table');
-      document.getElementById('btn-open-table').addEventListener('click', () => {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      });
-      document.getElementById('btn-close-table').addEventListener('click', () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      });
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        }
-      });
+      document.getElementById('btn-table').addEventListener('click', () => modal.classList.add('open'));
+      document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.remove('open'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
-      // Download clean full-view SVG
-      document.getElementById('btn-download-svg').addEventListener('click', () => {
-        const svgEl = document.getElementById('schematic-svg');
-        const clone = svgEl.cloneNode(true);
-        const vp = clone.querySelector('#viewport');
-        if (vp) vp.setAttribute('transform', 'translate(0, 0) scale(1)');
-        clone.setAttribute('width', '1860');
-        clone.setAttribute('height', '1160');
-
-        const serializer = new XMLSerializer();
-        const source = '<?xml version="1.0" encoding="UTF-8"?>\n' + serializer.serializeToString(clone);
-        const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      document.getElementById('btn-svg').addEventListener('click', () => {
+        const clone = document.getElementById('schematic-svg').cloneNode(true);
+        const cvp = clone.querySelector('#viewport');
+        if (cvp) cvp.setAttribute('transform', 'translate(0, 0) scale(1)');
+        clone.setAttribute('width', '2020');
+        clone.setAttribute('height', '1320');
+        const src = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+        const blob = new Blob([src], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'schema_vfd_futaba_esp32.svg';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        a.href = url; a.download = 'schema_vfd_futaba_v2.svg';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
         URL.revokeObjectURL(url);
-
-        const toast = document.getElementById('toast-box');
-        toast.classList.remove('opacity-0');
-        setTimeout(() => toast.classList.add('opacity-0'), 2600);
+        const t = document.getElementById('toast');
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2500);
       });
 
       document.getElementById('btn-print').addEventListener('click', () => {
-        resetView();
+        scale = 1; tx = 0; ty = 0; updateTransform();
         setTimeout(() => window.print(), 100);
       });
     })();

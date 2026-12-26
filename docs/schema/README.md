@@ -1,4 +1,6 @@
-# Schema electrică interactivă
+# Schema electrică interactivă (v2.0)
+
+v2.0 adaugă **DHT22** (GPIO 4 + pull-up 10 kΩ), **3 butoane** (GPIO 32 Wi-Fi, 33 BT, 19 stingere VFD → GND, `INPUT_PULLUP`) și **OE-ul registrelor pe GPIO 14** (stingere / luminozitate PWM).
 
 [`schema_electrica.html`](schema_electrica.html) se deschide în browser. Are zoom, pan, filtre pe straturi,
 inspector pe click, tabel pin-la-pin, export SVG și print/PDF.
@@ -16,6 +18,7 @@ Schema e versiunea cu **3 perechi de cipuri (24 de canale)**. Până la o versiu
 | Ieșirile TD62783AD merg direct la VFD | Pe fiecare ieșire folosită, o **rezistență pull-down de 47–100 kΩ spre GND**. Fără ea, segmentele licăresc. |
 | „Sursă 30V DC” separată, filament din „alimentare separată” | Sursa e **placa originală**: **0V-ul plăcii = +30V**, **linia de −28V = GND**. Filamentul rămâne pe transformator (pinii 1 și 27). Vezi [HARDWARE.md §2](../HARDWARE.md#2-alimentare-și-referința-de-masă). |
 | CH1–CH24 fără corespondență cu pinii tubului | Alocarea canal → pin VFD e în [HARDWARE.md §3](../HARDWARE.md#alocarea-canalelor). |
+| OE (pin 13) direct pe GPIO 14 | GPIO 14 scoate impulsuri la pornirea ESP32. Pune un **pull-up de 10 kΩ de la OE la 3,3V**, ca display-ul să stea stins până pornește firmware-ul. |
 | Decuplare doar la 74HC595D | Adaugă și **100 nF + 10 µF** între pinul 9 și pinul 10 la fiecare TD62783AD. |
 
 Restul legăturilor din schemă corespund cu documentația:

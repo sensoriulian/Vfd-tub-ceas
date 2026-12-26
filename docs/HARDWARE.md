@@ -107,7 +107,7 @@ Ideea de bază: **refolosim exact potențialele plăcii originale, dar le redenu
 | 14 | DS | reg. 0: GPIO 25; reg. 1–3: pin 9 al registrului anterior |
 | 11 | SHCP (clock) | GPIO 26 — comun la toate |
 | 12 | STCP (latch) | GPIO 27 — comun la toate |
-| 13 | OE | GND (activ permanent) |
+| 13 | OE | GPIO 14, comun la toate (LOW = aprins, HIGH = stins, PWM = luminozitate) + pull-up 10 kΩ la 3V3 |
 | 10 | MR | 3V3 (fără reset) |
 | 9 | Q7′ | → DS (pin 14) al registrului următor |
 | 15, 1–7 | Q0–Q7 | → IN1–IN8 ale TD62783AD pereche |
@@ -178,6 +178,11 @@ Dacă `TEST_MODE` arată că a–f sunt în altă ordine, **nu reflua firele**: 
 | 25 | DS (data) 74HC595D #0 |
 | 26 | SHCP (clock) toate |
 | 27 | STCP (latch) toate |
+| 14 | OE toate 74HC595D (stingere / PWM) |
+| 4 | DHT22 DATA (+ 10 kΩ la 3V3) |
+| 32 | Buton 1 — Wi-Fi ON/OFF → GND |
+| 33 | Buton 2 — Bluetooth ON/OFF → GND |
+| 19 | Buton 3 — stingere VFD → GND |
 
 Nu folosi VP (GPIO36) / VN (GPIO39) pentru alimentare: sunt intrări analogice.
 

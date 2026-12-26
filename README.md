@@ -27,6 +27,7 @@ ESP32 DevKit V4 ──► 4× 74HC595D ──► 4× TD62783AD ──► grile +
 [![Schema electrică](docs/schema/schema_electrica.svg)](docs/schema/schema_electrica.svg)
 
 🔍 [Versiunea interactivă](https://htmlpreview.github.io/?https://github.com/sensoriulian/vfd-tub-ceas/blob/main/docs/schema/schema_electrica.html): zoom, inspector, tabel pin-la-pin.
+Schema v2.0: ESP32, RTC, DHT22, 3 butoane, OE pe GPIO 14.
 ⚠️ Schema e varianta cu 3 perechi. Vezi [diferențele față de HARDWARE.md](docs/schema/README.md#️-diferențe-față-de-hardwaremd) înainte de lipire.
 
 ## Status
@@ -38,6 +39,7 @@ ESP32 DevKit V4 ──► 4× 74HC595D ──► 4× TD62783AD ──► grile +
 | Test manual: 0V pe grilă + anod aprinde segmentul | ✅ confirmat |
 | Comandă piese TME | ⏳ în curs (TME în mentenanță) |
 | Montaj plăci logică + putere | ⬜ |
+| Firmware DHT22 + butoane + OE (schema v2.0) | ⬜ |
 | Firmware ESP32 | 🧪 prima versiune în [firmware/vfd_clock](firmware/vfd_clock) — netestată pe hardware |
 | Verificare mapare segmente a–g | ⬜ cu `TEST_MODE` din firmware |
 
