@@ -12,6 +12,16 @@ ESP32 DevKit V4 ──► 4× 74HC595D ──► 4× TD62783AD ──► grile +
       └── I2C ── RTC DS3231 (ZS-042)
 ```
 
+## Tubul VFD
+
+| Placa originală cu tubul | Futaba 15-MT-35G | Test cu 0V pe pini + mapare |
+|---|---|---|
+| [![Placa originală](docs/images/01_placa_originala.jpg)](docs/images/01_placa_originala.jpg) | [![Display Futaba](docs/images/02_display_futaba_15-MT-35G.jpg)](docs/images/02_display_futaba_15-MT-35G.jpg) | [![Mapare pini](docs/images/03_mapare_pini_test.jpg)](docs/images/03_mapare_pini_test.jpg) |
+
+| Notițe anozi / segmente | ESP32 DevKit V4 + RTC DS3231 |
+|---|---|
+| [![Notițe anozi](docs/images/04_notite_anozi.jpg)](docs/images/04_notite_anozi.jpg) | [![ESP32 și RTC](docs/images/06_esp32_rtc.jpg)](docs/images/06_esp32_rtc.jpg) |
+
 ## Schema electrică
 
 [![Schema electrică](docs/schema/schema_electrica.svg)](docs/schema/schema_electrica.svg)
