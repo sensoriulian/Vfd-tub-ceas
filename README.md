@@ -30,6 +30,16 @@ ESP32 DevKit V4 ──► 4× 74HC595D ──► 4× TD62783AD ──► grile +
 Schema v2.0: ESP32, RTC, DHT22, 3 butoane, OE pe GPIO 14.
 ⚠️ Schema e varianta cu 3 perechi. Vezi [diferențele față de HARDWARE.md](docs/schema/README.md#️-diferențe-față-de-hardwaremd) înainte de lipire.
 
+## Descărcări
+
+📦 **[Releases → latest](https://github.com/sensoriulian/vfd-tub-ceas/releases/tag/latest)**:
+
+- `VFD-Ceas.apk` — aplicația Android;
+- `vfd_clock_full_0x0.bin` — prima scriere prin USB;
+- `vfd_clock_ota.bin` — actualizare OTA.
+
+Toate se construiesc automat cu GitHub Actions.
+
 ## Status
 
 | Etapă | Stare |
@@ -39,8 +49,8 @@ Schema v2.0: ESP32, RTC, DHT22, 3 butoane, OE pe GPIO 14.
 | Test manual: 0V pe grilă + anod aprinde segmentul | ✅ confirmat |
 | Comandă piese TME | ⏳ în curs (TME în mentenanță) |
 | Montaj plăci logică + putere | ⬜ |
-| Firmware DHT22 + butoane + OE (schema v2.0) | ⬜ |
-| Firmware ESP32 | 🧪 prima versiune în [firmware/vfd_clock](firmware/vfd_clock) — netestată pe hardware |
+| Firmware ESP32 v2.0 (DHT22, butoane, Wi-Fi, BLE, OTA) | 🧪 în [firmware/vfd_clock](firmware/vfd_clock) — netestat pe hardware |
+| Aplicație Android (BLE + Wi-Fi, setări, OTA) | 🧪 în [android/](android) |
 | Verificare mapare segmente a–g | ⬜ cu `TEST_MODE` din firmware |
 
 ## Structura repo
@@ -49,6 +59,7 @@ Schema v2.0: ESP32, RTC, DHT22, 3 butoane, OE pe GPIO 14.
 |---|---|
 | [docs/HARDWARE.md](docs/HARDWARE.md) | Maparea pinilor, alimentare, schema de conectare, BOM, verificări înainte de pornire |
 | [docs/schema/](docs/schema) | Schema electrică interactivă (HTML/SVG), cu notele de diferență față de HARDWARE.md |
+| [android/](android) | Aplicația Android (Kotlin / Compose) |
 | [firmware/vfd_clock/](firmware/vfd_clock) | Sketch Arduino pentru ESP32 (multiplexare 15 grile, RTC, sincronizare NTP opțională) |
 | [docs/images/](docs/images) | Poze: placa originală, display, maparea pinilor, ESP32 + RTC |
 | [docs/gemini/](docs/gemini) | Documentația și discuția inițială făcute cu Gemini (arhivă) |
