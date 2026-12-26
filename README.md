@@ -29,6 +29,7 @@ ESP32 DevKit V4 ──► 4× 74HC595D ──► 4× TD62783AD ──► grile +
 | Cale | Conținut |
 |---|---|
 | [docs/HARDWARE.md](docs/HARDWARE.md) | Maparea pinilor, alimentare, schema de conectare, BOM, verificări înainte de pornire |
+| [docs/schema/](docs/schema) | Schema electrică interactivă (HTML/SVG), cu notele de diferență față de HARDWARE.md |
 | [firmware/vfd_clock/](firmware/vfd_clock) | Sketch Arduino pentru ESP32 (multiplexare 15 grile, RTC, sincronizare NTP opțională) |
 | [docs/images/](docs/images) | Poze: placa originală, display, maparea pinilor, ESP32 + RTC |
 | [docs/gemini/](docs/gemini) | Documentația și discuția inițială făcute cu Gemini (arhivă) |
