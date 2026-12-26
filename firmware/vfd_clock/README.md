@@ -37,7 +37,7 @@ Firmware-ul compilat se descarcă de la [Releases → latest](https://github.com
 
 ## Compilare manuală (Arduino IDE)
 
-1. esp32 by Espressif **3.x**.
+1. esp32 by Espressif **3.1.x** (nu 4.x — biblioteca BLE s-a schimbat).
 2. Bibliotecile: **RTClib**, **DHT sensor library**, **Adafruit Unified Sensor**, **ArduinoJson** (7.x).
 3. Placa: **ESP32 Dev Module**.
 4. **Partition Scheme: „Minimal SPIFFS (1.9MB APP with OTA)”** — obligatoriu. Bluetooth + Wi-Fi + OTA nu încap în partiția implicită.
