@@ -12,6 +12,13 @@ ESP32 DevKit V4 ──► 4× 74HC595D ──► 4× TD62783AD ──► grile +
       └── I2C ── RTC DS3231 (ZS-042)
 ```
 
+## Schema electrică
+
+[![Schema electrică](docs/schema/schema_electrica.svg)](docs/schema/schema_electrica.svg)
+
+🔍 [Versiunea interactivă](https://htmlpreview.github.io/?https://github.com/sensoriulian/vfd-tub-ceas/blob/main/docs/schema/schema_electrica.html): zoom, inspector, tabel pin-la-pin.
+⚠️ Schema e varianta cu 3 perechi. Vezi [diferențele față de HARDWARE.md](docs/schema/README.md#️-diferențe-față-de-hardwaremd) înainte de lipire.
+
 ## Status
 
 | Etapă | Stare |
