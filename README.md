@@ -15,6 +15,20 @@ ESP32 DevKit V4 ──► 3× 74HC595D ──► 3× TD62783AD ──► 15 gril
       └── Wi-Fi + Bluetooth ── aplicația Android (setări, oră, OTA)
 ```
 
+## Cum va arăta
+
+Previzualizare făcută pe o poză reală a tubului: segmentele de fosfor ale tubului sunt „aprinse” digital, cu exact aranjamentul din firmware.
+
+**Pagina de ceas:** data și ora
+
+![Ceas: dată și oră](docs/images/previzualizare/ceas_ora_data.jpg)
+
+**Pagina de temperatură:** temperatura și umiditatea de la DHT22
+
+![Ceas: temperatură și umiditate](docs/images/previzualizare/ceas_temp_umid.jpg)
+
+Paginile alternează automat. Durata fiecăreia se setează din aplicație.
+
 ## Tubul VFD
 
 **~20 octombrie 2026 — începutul proiectului:**
