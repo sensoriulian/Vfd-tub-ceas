@@ -132,6 +132,9 @@ Condensator 100 nF + 10 µF între VCC (pin 9) și GND, lângă driver.
 
 ### Alocarea canalelor
 
+> **Montaj actual: 3 perechi (canalele 0–23).** Canalele 24 (virgulă, pin 26) și 25 (apostrof, pin 10)
+> nu sunt cablate, pentru că ceasul nu le folosește. Pinii 10 și 26 ai tubului rămân liberi.
+
 Canalul `n` = registrul `n / 8`, ieșirea `Q(n % 8)`. Registrul 0 e cel legat direct la ESP32.
 
 | Canal | Registru / Q | Driver OUT | Pin VFD | Rol |

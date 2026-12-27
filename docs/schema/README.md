@@ -14,7 +14,7 @@ Schema e versiunea cu **3 perechi de cipuri (24 de canale)**. Până la o versiu
 
 | În schemă | Corect pentru acest display |
 |---|---|
-| 3× 74HC595D + 3× TD62783AD, CH1–CH24 | **4 perechi** (U1–U4 + U5–U8). Sunt 25 de linii: 15 grile + 10 anozi. Al 4-lea registru se leagă în cascadă din Q7S (pin 9) al lui U3. |
+| 3× 74HC595D + 3× TD62783AD, CH1–CH24 | ✅ OK pentru ceas: 15 grile + 8 anozi = 23 de canale. Virgula (pin 26) și apostroful (pin 10) rămân neconectate. |
 | Ieșirile TD62783AD merg direct la VFD | Pe fiecare ieșire folosită, o **rezistență pull-down de 47–100 kΩ spre GND**. Fără ea, segmentele licăresc. |
 | „Sursă 30V DC” separată, filament din „alimentare separată” | Sursa e **placa originală**: **0V-ul plăcii = +30V**, **linia de −28V = GND**. Filamentul rămâne pe transformator (pinii 1 și 27). Vezi [HARDWARE.md §2](../HARDWARE.md#2-alimentare-și-referința-de-masă). |
 | CH1–CH24 fără corespondență cu pinii tubului | Alocarea canal → pin VFD e în [HARDWARE.md §3](../HARDWARE.md#alocarea-canalelor). |
