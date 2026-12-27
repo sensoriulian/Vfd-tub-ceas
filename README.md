@@ -19,11 +19,11 @@ ESP32 DevKit V4 ──► 3× 74HC595D ──► 3× TD62783AD ──► 15 gril
 
 Previzualizare făcută pe o poză reală a tubului: segmentele de fosfor ale tubului sunt „aprinse” digital, cu exact aranjamentul din firmware.
 
-**Pagina de ceas:** data și ora
+**Pagina de ceas:** ora, apoi data
 
 ![Ceas: dată și oră](docs/images/previzualizare/ceas_ora_data.jpg)
 
-**Variantă de ceas:** an cu 4 cifre, fără secunde
+**Variantă de ceas:** ora fără secunde, apoi data cu anul pe 4 cifre
 
 ![Ceas: dată cu an complet, fără secunde](docs/images/previzualizare/ceas_data_an4_fara_secunde.jpg)
 
