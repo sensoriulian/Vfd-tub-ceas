@@ -40,7 +40,7 @@
 #include "esp_sntp.h"
 #include "soc/gpio_reg.h"
 
-#define FW_VERSION "2.0.0"
+#define FW_VERSION "2.1.0"
 #define TEST_MODE 0   // 1 = aprinde pe rând fiecare anod (verificarea ordinii a–g)
 
 // ============================================================ pini
@@ -112,6 +112,8 @@ struct Config {
   uint8_t  tempSec   = 5;      // cât stă temperatura (0 = niciodată)
   uint8_t  bright    = 10;     // 1..10
   bool     showDate  = true;   // data pe pagina de ceas
+  uint8_t  clkFmt    = 1;      // 0 = HH.MM.SS + DD.MM.YY   1 = HH.MM + DD.MM.YYYY
+  bool     timeFirst = true;   // ora înaintea datei
   bool     dispOn    = true;
   bool     statusSym = true;   // simbolurile din poziția G0
   float    tempOff   = 0.0f;   // corecție temperatură
@@ -135,6 +137,8 @@ void loadConfig() {
   cfg.tempSec   = prefs.getUChar("ts", cfg.tempSec);
   cfg.bright    = prefs.getUChar("br", cfg.bright);
   cfg.showDate  = prefs.getBool("dt", cfg.showDate);
+  cfg.clkFmt    = prefs.getUChar("fmt", cfg.clkFmt);
+  cfg.timeFirst = prefs.getBool("tf", cfg.timeFirst);
   cfg.dispOn    = prefs.getBool("on", cfg.dispOn);
   cfg.statusSym = prefs.getBool("st", cfg.statusSym);
   cfg.tempOff   = prefs.getFloat("to", cfg.tempOff);
@@ -159,6 +163,8 @@ void saveConfig() {
   prefs.putUChar("ts", cfg.tempSec);
   prefs.putUChar("br", cfg.bright);
   prefs.putBool("dt", cfg.showDate);
+  prefs.putUChar("fmt", cfg.clkFmt);
+  prefs.putBool("tf", cfg.timeFirst);
   prefs.putBool("on", cfg.dispOn);
   prefs.putBool("st", cfg.statusSym);
   prefs.putFloat("to", cfg.tempOff);
@@ -355,6 +361,7 @@ String statusJson() {
   c["nTo"] = cfg.nightTo;  c["nBr"] = cfg.nightBr; c["wifi"] = cfg.wifiOn;
   c["ble"] = cfg.bleOn;    c["ntp"] = cfg.ntpOn;   c["ssid"] = cfg.ssid;
   c["tz"] = cfg.tz;
+  c["fmt"] = cfg.clkFmt;   c["tf"] = cfg.timeFirst;
   String out;
   serializeJson(d, out);
   return out;
@@ -377,6 +384,8 @@ String handleCommand(const String &body) {
     if (in["ts"].is<int>())   cfg.tempSec   = constrain((int)in["ts"], 0, 255);
     if (in["br"].is<int>())   cfg.bright    = constrain((int)in["br"], 1, 10);
     if (in["dt"].is<bool>())  cfg.showDate  = in["dt"];
+    if (in["fmt"].is<int>())  cfg.clkFmt    = constrain((int)in["fmt"], 0, 1);
+    if (in["tf"].is<bool>())  cfg.timeFirst = in["tf"];
     if (in["on"].is<bool>())  cfg.dispOn    = in["on"];
     if (in["st"].is<bool>())  cfg.statusSym = in["st"];
     if (in["to"].is<float>()) cfg.tempOff   = in["to"];
@@ -422,6 +431,8 @@ button{background:#0d9488;color:#fff;border:0;border-radius:6px;padding:8px 12px
 <label>Temperatură (secunde, 0 = nu)<input id="ts" type="number" min="0" max="255"></label>
 <label>Luminozitate 1–10<input id="br" type="range" min="1" max="10"></label>
 <label>Data pe ecran<input id="dt" type="checkbox"></label>
+<label>Format<select id="fmt"><option value="1">22.46  28.12.2026</option><option value="0">22.46.30  28.12.26</option></select></label>
+<label>Ora înaintea datei<input id="tf" type="checkbox"></label>
 <label>Display pornit<input id="on" type="checkbox"></label>
 <label>Simboluri stare<input id="st2" type="checkbox"></label>
 <label>Corecție temperatură °C<input id="to" type="number" step="0.1"></label></fieldset>
@@ -446,9 +457,9 @@ const $=i=>document.getElementById(i);
 async function api(o){const r=await fetch('/api',{method:'POST',body:JSON.stringify(o)});return r.json();}
 function show(s){$('st').textContent=`${s.time}\nTemp: ${s.t??'--'}°C  Umid: ${s.h??'--'}%\nWi-Fi: ${s.wifi} ${s.ip}  BLE: ${s.ble?'da':'nu'}  v${s.ver}`;}
 async function load(){const s=await api({cmd:'get'});show(s);const c=s.cfg;
-for(const k of['cs','ts','br','to','nFr','nTo','nBr','tz','ssid'])$(k).value=c[k];
-for(const k of['dt','on','nOn','ntp'])$(k).checked=c[k];$('st2').checked=c.st;}
-async function save(){show(await api({cmd:'set',cs:+$('cs').value,ts:+$('ts').value,br:+$('br').value,dt:$('dt').checked,
+for(const k of['cs','ts','br','to','nFr','nTo','nBr','tz','ssid','fmt'])$(k).value=c[k];
+for(const k of['dt','on','nOn','ntp','tf'])$(k).checked=c[k];$('st2').checked=c.st;}
+async function save(){show(await api({cmd:'set',cs:+$('cs').value,ts:+$('ts').value,br:+$('br').value,dt:$('dt').checked,fmt:+$('fmt').value,tf:$('tf').checked,
 on:$('on').checked,st:$('st2').checked,to:+$('to').value,nOn:$('nOn').checked,nFr:+$('nFr').value,nTo:+$('nTo').value,
 nBr:+$('nBr').value,ntp:$('ntp').checked,tz:$('tz').value}));}
 async function syncTime(){show(await api({cmd:'time',epoch:Math.floor(Date.now()/1000)}));}
@@ -632,13 +643,21 @@ void updateDisplay() {
   char buf[40];
   if (page == 1) {
     snprintf(buf, sizeof(buf), "%5.1f*C %5.1frH", tempC, humid);           // " 23.4°C  48.5rH"
-  } else if (!timeValid()) {
-    snprintf(buf, sizeof(buf), "--.--.--  --.--.--");
-  } else if (cfg.showDate) {
-    snprintf(buf, sizeof(buf), "%02d.%02d.%02d  %02d.%02d.%02d",
-             lt.tm_mday, lt.tm_mon + 1, lt.tm_year % 100, lt.tm_hour, lt.tm_min, lt.tm_sec);
   } else {
-    snprintf(buf, sizeof(buf), "    %02d.%02d.%02d", lt.tm_hour, lt.tm_min, lt.tm_sec);
+    char tb[12], db[16];
+    if (!timeValid()) {
+      strcpy(tb, cfg.clkFmt ? "--.--" : "--.--.--");
+      strcpy(db, cfg.clkFmt ? "--.--.----" : "--.--.--");
+    } else if (cfg.clkFmt == 1) {   // fără secunde, an pe 4 cifre
+      snprintf(tb, sizeof(tb), "%02d.%02d", lt.tm_hour, lt.tm_min);
+      snprintf(db, sizeof(db), "%02d.%02d.%04d", lt.tm_mday, lt.tm_mon + 1, lt.tm_year + 1900);
+    } else {                        // cu secunde, an pe 2 cifre
+      snprintf(tb, sizeof(tb), "%02d.%02d.%02d", lt.tm_hour, lt.tm_min, lt.tm_sec);
+      snprintf(db, sizeof(db), "%02d.%02d.%02d", lt.tm_mday, lt.tm_mon + 1, lt.tm_year % 100);
+    }
+    if (!cfg.showDate)        snprintf(buf, sizeof(buf), "%s%s", cfg.clkFmt ? "     " : "    ", tb);
+    else if (cfg.timeFirst)   snprintf(buf, sizeof(buf), "%s  %s", tb, db);
+    else                      snprintf(buf, sizeof(buf), "%s  %s", db, tb);
   }
   renderText(buf, g0);
 }

@@ -38,6 +38,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -92,6 +93,7 @@ data class Form(
     val nOn: Boolean = false, val nFr: String = "23", val nTo: String = "7", val nBr: Float = 0f,
     val ntp: Boolean = true, val tz: String = "EET-2EEST,M3.5.0/3,M10.5.0/4",
     val wifi: Boolean = true, val ble: Boolean = true,
+    val fmt: Int = 1, val tf: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("cmd", "set")
@@ -101,6 +103,7 @@ data class Form(
         .put("nOn", nOn).put("nFr", nFr.toIntOrNull() ?: 23).put("nTo", nTo.toIntOrNull() ?: 7)
         .put("nBr", nBr.roundToInt())
         .put("ntp", ntp).put("tz", tz).put("wifi", wifi).put("ble", ble)
+        .put("fmt", fmt).put("tf", tf)
 
     companion object {
         fun from(c: JSONObject) = Form(
@@ -111,6 +114,7 @@ data class Form(
             nBr = c.optInt("nBr", 0).toFloat(),
             ntp = c.optBoolean("ntp", true), tz = c.optString("tz", "EET-2EEST,M3.5.0/3,M10.5.0/4"),
             wifi = c.optBoolean("wifi", true), ble = c.optBoolean("ble", true),
+            fmt = c.optInt("fmt", 1), tf = c.optBoolean("tf", true),
         )
     }
 }
@@ -317,6 +321,27 @@ fun SwitchRow(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
+fun FormatOption(sample: String, desc: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = onClick)
+        Column {
+            Text(sample, fontFamily = FontFamily.Monospace)
+            Text(desc, fontSize = 12.sp, color = Color(0xFF94A3B8))
+        }
+    }
+}
+
+fun previewText(f: Form): String {
+    val t = if (f.fmt == 1) "22.46" else "22.46.30"
+    val d = if (f.fmt == 1) "28.12.2026" else "28.12.26"
+    return when {
+        !f.dt -> t
+        f.tf -> "$t  $d"
+        else -> "$d  $t"
+    }
+}
+
+@Composable
 fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRange<Float>, suffix: String, onChange: (Float) -> Unit) {
     val steps = (range.endInclusive - range.start).roundToInt() - 1
     Text("$label: ${value.roundToInt()}$suffix")
@@ -338,6 +363,11 @@ fun SettingsCard(vm: VfdViewModel, cfg: JSONObject, t: Transport) {
         SliderRow("Luminozitate", form.br, 1f..10f, "/10") { form = form.copy(br = it) }
         SwitchRow("Display pornit", form.on) { form = form.copy(on = it) }
         SwitchRow("Data pe pagina de ceas", form.dt) { form = form.copy(dt = it) }
+        Text("Format ceas", color = Teal)
+        FormatOption("22.46  28.12.2026", "fără secunde, anul întreg", form.fmt == 1) { form = form.copy(fmt = 1) }
+        FormatOption("22.46.30  28.12.26", "cu secunde, anul pe 2 cifre", form.fmt == 0) { form = form.copy(fmt = 0) }
+        SwitchRow("Ora înaintea datei", form.tf) { form = form.copy(tf = it) }
+        Text("Pe ecran: " + previewText(form), fontFamily = FontFamily.Monospace, color = Teal, fontSize = 15.sp)
         SwitchRow("Simboluri stare (I / II / E)", form.st) { form = form.copy(st = it) }
         OutlinedTextField(form.to, { form = form.copy(to = it) }, label = { Text("Corecție temperatură °C") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)

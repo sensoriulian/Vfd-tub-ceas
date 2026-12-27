@@ -11,6 +11,7 @@ APK-ul se descarcă de la [Releases → latest](https://github.com/sensoriulian/
 - **Afișează starea:** ora, data, temperatura, umiditatea, Wi-Fi, Bluetooth, RTC, DHT22 și versiunea firmware.
 - **Setări:**
   - cât timp stă ceasul pe ecran și cât timp stă temperatura;
+  - formatul ceasului: `22.46  28.12.2026` sau `22.46.30  28.12.26`, și ordinea (ora sau data întâi), cu previzualizare;
   - luminozitatea;
   - display on/off, data pe ecran, simbolurile de stare;
   - corecția de temperatură;

@@ -31,7 +31,11 @@ Previzualizare făcută pe o poză reală a tubului: segmentele de fosfor ale tu
 
 ![Ceas: temperatură și umiditate](docs/images/previzualizare/ceas_temp_umid.jpg)
 
-Paginile alternează automat. Durata fiecăreia se setează din aplicație.
+Paginile alternează automat. Din aplicație sau din pagina web a ceasului se setează:
+
+- durata fiecărei pagini;
+- formatul ceasului: cu sau fără secunde, anul pe 2 sau 4 cifre;
+- ordinea: ora sau data întâi.
 
 ## Tubul VFD
 
@@ -126,7 +130,7 @@ Toate se construiesc automat cu GitHub Actions.
 | Comandă piese TME | ✅ comandate 14.12.2026, sosite 21.12.2026 |
 | Montaj plăci logică + putere (6 cipuri + legături între ele) | ✅ făcut |
 | Cablaj spre tub / ESP32 / periferice | ⏳ în lucru (vezi [Ce mai e de făcut](#ce-mai-e-de-făcut)) |
-| Firmware ESP32 v2.0 (DHT22, butoane, Wi-Fi, BLE, OTA) | 🧪 în [firmware/vfd_clock](firmware/vfd_clock) — netestat pe hardware |
+| Firmware ESP32 v2.1 (DHT22, butoane, Wi-Fi, BLE, OTA, format ceas) | 🧪 în [firmware/vfd_clock](firmware/vfd_clock) — netestat pe hardware |
 | Aplicație Android (BLE + Wi-Fi, setări, OTA) | 🧪 în [android/](android) |
 | Verificare mapare segmente a–g | ⬜ cu `TEST_MODE` din firmware |
 
