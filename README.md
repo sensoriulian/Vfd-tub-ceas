@@ -41,36 +41,31 @@ ESP32 DevKit V4 ──► 3× 74HC595D ──► 3× TD62783AD ──► 15 gril
 
 ### Ce mai e de făcut
 
-**Pe plăcile cu cipuri**
+**Placa originală** ✅
 
-- [ ] **23 de rezistențe pull-down de 47–100 kΩ**, câte una de la fiecare ieșire TD62783AD folosită spre GND. Fără ele, segmentele licăresc.
-- [ ] **Condensatori de decuplare:**
-  - 100 nF lângă pinul 16 al fiecărui 74HC595D;
-  - 100 nF + 10 µF/50V lângă pinii 9/10 ai fiecărui TD62783AD.
-- [ ] **Pull-up de 10 kΩ** de la OE (pinul 13 al registrelor) la 3,3V. Ține display-ul stins cât pornește ESP32.
-- [ ] Verificare cu multimetrul: niciun scurt între +28V, 3,3V și GND. Pinii 9 și 10 ai lui TD62783AD nu sunt inversați.
+- [x] Totul eliminat de pe ea. A rămas doar transformatorul care alimentează filamentul (pinii 1 și 27).
 
-**Placa originală**
+**Cablaj, conform schemei v2.0**
 
-- [ ] Procesorul M34203M4 scos sau izolat.
-- [ ] Pinii 2–25 ai tubului deconectați de pe placa veche. Rămân doar 1 și 27, la filament.
-- [ ] Test de sarcină pe linia de −28V: ~60 mA, cu o rezistență de 470 Ω / 2 W. Trebuie să rămână peste ~24V.
-
-**Cablaj**
-
-- [ ] 23 de fire de la ieșirile TD62783AD la pinii tubului, după tabelul din [HARDWARE.md §3](docs/HARDWARE.md#alocarea-canalelor).
-- [ ] ESP32 ↔ 74HC595D: GPIO 25, 26, 27, 14, plus 3,3V și GND.
-- [ ] RTC DS3231 (GPIO 21/22), DHT22 (GPIO 4 + 10 kΩ la 3,3V), cele 3 butoane (GPIO 32/33/19 → GND).
-- [ ] Alimentare:
-  - −28V placă → GND nou;
-  - 0V placă → +28V (pinul 9 al lui TD62783AD și intrarea DFR0379);
-  - DFR0379 reglat la 5,0V → pinul 5V al ESP32.
+- [ ] Ieșirile TD62783AD → pinii tubului: 23 de fire, după tabelul din [HARDWARE.md §3](docs/HARDWARE.md#alocarea-canalelor).
+- [ ] ESP32 ↔ 74HC595D (GPIO 25, 26, 27, 14 + 3,3V + GND), RTC DS3231 (GPIO 21/22), DHT22 (GPIO 4 + R1 10 kΩ), cele 3 butoane (GPIO 32/33/19 → GND).
+- [ ] Alimentarea: sursa de 30V → pinul 9 al lui TD62783AD și DFR0379, reglat la 5,0V → pinul 5V al ESP32. Masă comună.
+- [ ] Filamentul: înfășurarea transformatorului legată și la GND-ul noului circuit. Fără referință la masă, tubul nu se aprinde corect.
+- [ ] Verificare cu multimetrul înainte de prima pornire: fără scurt între 30V, 3,3V și GND; pinii 9 și 10 ai lui TD62783AD neinversați.
 
 **Pornire și software**
 
 - [ ] Prima scriere a firmware-ului cu `TEST_MODE 1`. Se verifică ordinea segmentelor a–g (pinii 7/8/9).
 - [ ] Firmware normal, aplicația Android, setarea rețelei Wi-Fi.
 - [ ] Opțional: carcasă printată 3D.
+
+**Opționale, nu sunt în schemă — doar dacă apar probleme la test**
+
+| Problemă observată | Ce adaugi |
+|---|---|
+| Umbre: segmente aprinse slab pe cifrele vecine | rezistențe pull-down de 47–100 kΩ de la ieșirile TD62783AD la GND |
+| Display-ul licărește scurt când pornește ESP32 | rezistență de 10 kΩ de la OE (pinul 13 al registrelor) la 3,3V |
+| Afișaj instabil, caractere greșite aleator | 100 nF + 10 µF lângă pinii 9/10 ai lui TD62783AD (la 74HC595D, C1–C3 sunt deja în schemă) |
 
 ## Schema electrică
 
@@ -99,7 +94,7 @@ Toate se construiesc automat cu GitHub Actions.
 | Test manual: 0V pe grilă + anod aprinde segmentul | ✅ confirmat |
 | Comandă piese TME | ✅ sosite |
 | Montaj plăci logică + putere (6 cipuri + legături între ele) | ✅ făcut |
-| Pull-down-uri, decuplare, cablaj spre tub / ESP32 | ⏳ în lucru (vezi [Ce mai e de făcut](#ce-mai-e-de-făcut)) |
+| Cablaj spre tub / ESP32 / periferice | ⏳ în lucru (vezi [Ce mai e de făcut](#ce-mai-e-de-făcut)) |
 | Firmware ESP32 v2.0 (DHT22, butoane, Wi-Fi, BLE, OTA) | 🧪 în [firmware/vfd_clock](firmware/vfd_clock) — netestat pe hardware |
 | Aplicație Android (BLE + Wi-Fi, setări, OTA) | 🧪 în [android/](android) |
 | Verificare mapare segmente a–g | ⬜ cu `TEST_MODE` din firmware |
@@ -123,9 +118,8 @@ Documentația din `docs/gemini/` are trei probleme care ar împiedica funcționa
    Pentru ceas nu sunt necesare **virgula (pin 26) și apostroful (pin 10)**, deci rămân **23 de linii** și
    **3 perechi sunt suficiente**. Cei doi pini rămân neconectați. Firmware-ul merge neschimbat: biții lor
    ies din lanț, fără efect. A 4-a pereche e necesară doar dacă vrei și virgula/apostroful.
-2. **Lipsesc rezistențele pull-down.** TD62783 doar „trage sus” (source driver). Fără o rezistență
-   de 47–100 kΩ de la fiecare ieșire spre nivelul „stins”, segmentele rămân în aer și licăresc (ghosting).
-3. **Referința de masă.** Filamentul stă la ~−25…−28V față de masa plăcii originale. Dacă GND-ul
-   ESP32 = masa plăcii și se folosește un step-up la +28V (cum propune Gemini), filamentul e pe
-   referința greșită și nu se aprinde nimic. Soluția din [docs/HARDWARE.md](docs/HARDWARE.md#2-alimentare-și-referința-de-masă):
-   **linia de −28V a plăcii devine GND-ul noului circuit**, iar **0V-ul plăcii devine +28V**.
+2. **Rezistențele pull-down** (opționale). TD62783 doar „trage sus”. Dacă la test apar umbre pe cifrele vecine,
+   se adaugă 47–100 kΩ de la ieșiri la GND. Nu sunt în schemă.
+3. **Referința filamentului.** Placa originală a fost golită; din ea a rămas doar transformatorul pentru filament.
+   Înfășurarea filamentului trebuie legată și la GND-ul noului circuit (sursa de 30V, ESP32, drivere).
+   Altfel, tensiunea dintre filament și grile/anozi nu e definită și tubul nu se aprinde corect.
