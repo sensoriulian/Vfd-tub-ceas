@@ -3,7 +3,7 @@
 Ceas cu dată, oră, temperatură și umiditate pe un display VFD **Futaba 15-MT-35G** (14 cifre + o poziție de simboluri),
 recuperat dintr-un calculator de birou cu imprimantă (procesor original **M34203M4-131SP**).
 
-Placa originală rămâne **doar ca sursă de alimentare** (transformator → filament + linia de −28V).
+Din placa originală a rămas **doar transformatorul pentru filament** (pinii 1 și 27); restul a fost eliminat. Tensiunea de ~30V pentru grile și anozi vine de la o sursă separată.
 Comanda display-ului o preiau:
 
 ```
@@ -112,7 +112,7 @@ Toate se construiesc automat cu GitHub Actions.
 
 ## ⚠️ Corecturi față de documentația Gemini
 
-Documentația din `docs/gemini/` are trei probleme care ar împiedica funcționarea:
+Observații față de documentația din `docs/gemini/`:
 
 1. **Numărul de canale.** Display-ul are 15 grile + 10 anozi = 25 de linii, iar 3 perechi dau 24.
    Pentru ceas nu sunt necesare **virgula (pin 26) și apostroful (pin 10)**, deci rămân **23 de linii** și
