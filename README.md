@@ -17,6 +17,11 @@ ESP32 DevKit V4 ──► 3× 74HC595D ──► 3× TD62783AD ──► 15 gril
 
 ## Tubul VFD
 
+**~20 octombrie 2026 — începutul proiectului:**
+
+- Am eliminat tot de pe placa originală. Au rămas doar tubul (lampa) și transformatorul pentru filament.
+- Am mapat pinii tubului: 0V aplicat pe grilă + anod aprinde segmentul.
+
 | Placa originală cu tubul | Futaba 15-MT-35G | Test cu 0V pe pini + mapare |
 |---|---|---|
 | [![Placa originală](docs/images/01_placa_originala.jpg)](docs/images/01_placa_originala.jpg) | [![Display Futaba](docs/images/02_display_futaba_15-MT-35G.jpg)](docs/images/02_display_futaba_15-MT-35G.jpg) | [![Mapare pini](docs/images/03_mapare_pini_test.jpg)](docs/images/03_mapare_pini_test.jpg) |
@@ -26,6 +31,12 @@ ESP32 DevKit V4 ──► 3× 74HC595D ──► 3× TD62783AD ──► 15 gril
 | [![Notițe anozi](docs/images/04_notite_anozi.jpg)](docs/images/04_notite_anozi.jpg) | [![ESP32 și RTC](docs/images/06_esp32_rtc.jpg)](docs/images/06_esp32_rtc.jpg) |
 
 ## 🔧 Progres montaj (în lucru)
+
+| Când | Ce |
+|---|---|
+| ~20 octombrie 2026 | Început: placa originală golită (au rămas tubul și transformatorul), maparea pinilor (poze mai sus) |
+| decembrie 2026 | Piese de la TME sosite, cele 6 cipuri lipite, legăturile dintre plăci făcute (poze mai jos) |
+| urmează | Cablajul spre tub, ESP32 și periferice, apoi primul test |
 
 **Decembrie 2026:**
 
