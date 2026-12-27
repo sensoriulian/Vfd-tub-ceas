@@ -440,7 +440,7 @@ fun OtaCard(vm: VfdViewModel, t: Transport, s: JSONObject?) {
         if (uri != null && host.isNotEmpty()) vm.ota(host, uri)
     }
     Section("Actualizare firmware (OTA)") {
-        Text("Alege fișierul vfd_clock.ino.bin. Telefonul și ceasul trebuie să fie în aceeași rețea Wi-Fi.",
+        Text("Alege fișierul vfd_clock_ota.bin (din Releases). Telefonul și ceasul trebuie să fie în aceeași rețea Wi-Fi.",
             fontSize = 12.sp, color = Color(0xFF94A3B8))
         if (host.isEmpty()) {
             Text("Ceasul nu are Wi-Fi activ — pornește-l (BTN1 sau setări) ca să poți face OTA.", color = Color(0xFFFDE68A), fontSize = 12.sp)
