@@ -19,13 +19,26 @@ ESP32 DevKit V4 ──► 3× 74HC595D ──► 3× TD62783AD ──► 15 gril
 
 Previzualizare făcută pe o poză reală a tubului: segmentele de fosfor ale tubului sunt „aprinse” digital, cu exact aranjamentul din firmware.
 
-**Pagina de ceas:** ora, apoi data
+**Pagina de ceas:** 4 variante, alese din aplicație sau din pagina web a ceasului.
 
-![Ceas: dată și oră](docs/images/previzualizare/ceas_ora_data.jpg)
+| # | Format | Pe ecran |
+|---|---|---|
+| 1 | ora, apoi data; fără secunde, anul întreg (implicit) | `22.46  28.12.2026` |
+| 2 | data, apoi ora; fără secunde, anul întreg | `28.12.2026  22.46` |
+| 3 | ora, apoi data; cu secunde, anul pe 2 cifre | `22.46.30  28.12.26` |
+| 4 | data, apoi ora; cu secunde, anul pe 2 cifre | `28.12.26  22.46.30` |
 
-**Variantă de ceas:** ora fără secunde, apoi data cu anul pe 4 cifre
+**1. Ora, apoi data — fără secunde, anul întreg**
+![Varianta 1](docs/images/previzualizare/ceas_1_ora_data_fara_secunde.jpg)
 
-![Ceas: dată cu an complet, fără secunde](docs/images/previzualizare/ceas_data_an4_fara_secunde.jpg)
+**2. Data, apoi ora — fără secunde, anul întreg**
+![Varianta 2](docs/images/previzualizare/ceas_2_data_ora_fara_secunde.jpg)
+
+**3. Ora, apoi data — cu secunde, anul pe 2 cifre**
+![Varianta 3](docs/images/previzualizare/ceas_3_ora_data_cu_secunde.jpg)
+
+**4. Data, apoi ora — cu secunde, anul pe 2 cifre**
+![Varianta 4](docs/images/previzualizare/ceas_4_data_ora_cu_secunde.jpg)
 
 **Pagina de temperatură:** temperatura și umiditatea de la DHT22
 
@@ -112,7 +125,7 @@ Schema v2.0: ESP32, RTC, DHT22, 3 butoane, OE pe GPIO 14.
 
 ## Descărcări
 
-📦 **[Releases → latest](https://github.com/sensoriulian/vfd-tub-ceas/releases/tag/latest)**:
+📦 **[Releases → latest](https://github.com/sensoriulian/vfd-tub-ceas/releases/latest)**:
 
 - `VFD-Ceas.apk` — aplicația Android;
 - `vfd_clock_full_0x0.bin` — prima scriere prin USB;

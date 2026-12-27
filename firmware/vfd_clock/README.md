@@ -1,6 +1,6 @@
 # Firmware ESP32 — v2.1
 
-Firmware-ul compilat se descarcă de la [Releases → latest](https://github.com/sensoriulian/vfd-tub-ceas/releases/tag/latest). Îl construiește automat GitHub Actions.
+Firmware-ul compilat se descarcă de la [Releases → latest](https://github.com/sensoriulian/vfd-tub-ceas/releases/latest). Îl construiește automat GitHub Actions.
 
 | Fișier | Când îl folosești |
 |---|---|

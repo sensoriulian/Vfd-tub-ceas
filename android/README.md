@@ -1,6 +1,6 @@
 # Aplicația Android „VFD Ceas”
 
-APK-ul se descarcă de la [Releases → latest](https://github.com/sensoriulian/vfd-tub-ceas/releases/tag/latest) (`VFD-Ceas.apk`).
+APK-ul se descarcă de la [Releases → latest](https://github.com/sensoriulian/vfd-tub-ceas/releases/latest) (`VFD-Ceas.apk`).
 Îl construiește automat GitHub Actions, la fiecare modificare în `android/` sau `firmware/`.
 
 ## Ce face
