@@ -23,6 +23,10 @@ Previzualizare făcută pe o poză reală a tubului: segmentele de fosfor ale tu
 
 ![Ceas: dată și oră](docs/images/previzualizare/ceas_ora_data.jpg)
 
+**Variantă de ceas:** an cu 4 cifre, fără secunde
+
+![Ceas: dată cu an complet, fără secunde](docs/images/previzualizare/ceas_data_an4_fara_secunde.jpg)
+
 **Pagina de temperatură:** temperatura și umiditatea de la DHT22
 
 ![Ceas: temperatură și umiditate](docs/images/previzualizare/ceas_temp_umid.jpg)
