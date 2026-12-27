@@ -37,12 +37,12 @@ ESP32 DevKit V4 ──► 3× 74HC595D ──► 3× TD62783AD ──► 15 gril
 | ~20 octombrie 2026 | Început: placa originală golită (au rămas tubul și transformatorul), maparea pinilor (poze mai sus) |
 | 14 decembrie 2026 | Comanda plasată la TME |
 | 21 decembrie 2026 | Piesele au sosit, livrate din Polonia |
-| 27 decembrie 2026 | Cele 6 cipuri lipite, legăturile dintre plăci făcute (poze mai jos) |
+| 26 decembrie 2026 | Cele 6 cipuri lipite, legăturile dintre plăci făcute (poze mai jos) |
 | urmează | Cablajul spre tub, ESP32 și periferice, apoi primul test |
 
 **Decembrie 2026:**
 
-- Piesele de la TME (comandate pe 14.12, livrate din Polonia) au sosit pe 21.12. Cipurile au fost montate pe 27.12.
+- Piesele de la TME (comandate pe 14.12, livrate din Polonia) au sosit pe 21.12. Cipurile au fost montate pe 26.12.
 - Cele 6 cipuri sunt lipite pe două plăci MS-DIP/SMD1, montate etaj cu distanțiere:
   - jos, placa logică cu 3× 74HC595D;
   - sus, placa de putere cu 3× TD62783AD.
