@@ -35,12 +35,14 @@ ESP32 DevKit V4 ──► 3× 74HC595D ──► 3× TD62783AD ──► 15 gril
 | Când | Ce |
 |---|---|
 | ~20 octombrie 2026 | Început: placa originală golită (au rămas tubul și transformatorul), maparea pinilor (poze mai sus) |
-| decembrie 2026 | Piese de la TME sosite, cele 6 cipuri lipite, legăturile dintre plăci făcute (poze mai jos) |
+| 14 decembrie 2026 | Comanda plasată la TME |
+| 21 decembrie 2026 | Piesele au sosit, livrate din Polonia |
+| decembrie 2026 | Cele 6 cipuri lipite, legăturile dintre plăci făcute (poze mai jos) |
 | urmează | Cablajul spre tub, ESP32 și periferice, apoi primul test |
 
 **Decembrie 2026:**
 
-- Piesele de la TME au sosit.
+- Piesele de la TME (comandate pe 14.12, livrate din Polonia) au sosit pe 21.12.
 - Cele 6 cipuri sunt lipite pe două plăci MS-DIP/SMD1, montate etaj cu distanțiere:
   - jos, placa logică cu 3× 74HC595D;
   - sus, placa de putere cu 3× TD62783AD.
@@ -103,7 +105,7 @@ Toate se construiesc automat cu GitHub Actions.
 | Reverse-engineering pini display | ✅ făcut (vezi [docs/HARDWARE.md](docs/HARDWARE.md)) |
 | Identificare tensiuni (filament AC, −28V) | ✅ făcut |
 | Test manual: 0V pe grilă + anod aprinde segmentul | ✅ confirmat |
-| Comandă piese TME | ✅ sosite |
+| Comandă piese TME | ✅ comandate 14.12.2026, sosite 21.12.2026 |
 | Montaj plăci logică + putere (6 cipuri + legături între ele) | ✅ făcut |
 | Cablaj spre tub / ESP32 / periferice | ⏳ în lucru (vezi [Ce mai e de făcut](#ce-mai-e-de-făcut)) |
 | Firmware ESP32 v2.0 (DHT22, butoane, Wi-Fi, BLE, OTA) | 🧪 în [firmware/vfd_clock](firmware/vfd_clock) — netestat pe hardware |
