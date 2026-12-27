@@ -50,6 +50,25 @@ Paginile alternează automat. Din aplicație sau din pagina web a ceasului se se
 - formatul ceasului: cu sau fără secunde, anul pe 2 sau 4 cifre;
 - ordinea: ora sau data întâi.
 
+## Aplicația Android
+
+Se conectează la ceas prin **Bluetooth** sau **Wi-Fi** și îl configurează complet:
+
+- formatul ceasului și durata paginilor;
+- luminozitatea și modul de noapte;
+- Wi-Fi, Bluetooth, NTP;
+- ora de pe telefon;
+- actualizarea firmware-ului (OTA).
+
+APK-ul e în [Releases → latest](https://github.com/sensoriulian/vfd-tub-ceas/releases/latest).
+
+| Conectare | Stare + afișaj | Setări + OTA |
+|---|---|---|
+| [![Conectare](docs/images/aplicatie/app_1_conectare.png)](docs/images/aplicatie/app_1_conectare.png) | [![Stare și afișaj](docs/images/aplicatie/app_2_stare_afisaj.png)](docs/images/aplicatie/app_2_stare_afisaj.png) | [![Setări și OTA](docs/images/aplicatie/app_3_setari_ota.png)](docs/images/aplicatie/app_3_setari_ota.png) |
+
+> Previzualizare refăcută după codul aplicației (aceleași texte, ordine și culori), cu valori de exemplu.
+> Capturile reale din telefon vor fi adăugate după instalare.
+
 ## Tubul VFD
 
 **~20 octombrie 2026 — începutul proiectului:**
